@@ -336,7 +336,8 @@ body.dragging .card[data-action]:hover { transform: none; }
 .mut-list { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 8px; }
 
 /* Entre-plongées */
-.between { flex: 1; min-height: 0; width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+/* Défile si le contenu déborde (grand kit de départ) : les boutons sous les cartes restent atteignables. */
+.between { flex: 1; min-height: 0; width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto;
   gap: clamp(4px, 1.2vh, 12px); text-align: center; }
 .between h3 { color: var(--accent2); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; display: flex; gap: 10px; justify-content: center; align-items: center; }
 .offer { display: flex; gap: 12px; justify-content: center; flex-wrap: nowrap; }
@@ -453,6 +454,14 @@ body.dragging .card[data-action]:hover { transform: none; }
 }
 /* Téléphone en portrait : le vide autour du récif compense la hauteur des boutons au doigt. */
 @media (max-width: 760px) and (pointer: coarse) { .reef { height: 270px; } }
+
+/* Écran bas (téléphone en paysage) : les grilles de cartes défilent au lieu de s'écraser. */
+@media (max-height: 480px) {
+  .modal.wide { height: auto; overflow: auto; }
+  .modal.wide > * { flex: none; }
+  .coll-group { flex: none; max-height: none; }
+  .coll { grid-template-rows: repeat(var(--rows), 72px); }
+}
 
 /* Au doigt : des boutons assez grands */
 @media (pointer: coarse) {

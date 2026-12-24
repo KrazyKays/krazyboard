@@ -1082,12 +1082,12 @@ function readTip(id) {
 }
 
 // Le projecteur glisse de la cible précédente à la nouvelle : l'œil suit le mouvement.
+// Marge à garder au bord de l'écran, encoche et barre d'accueil comprises.
+const edge = (side) => 8 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) || 0);
 let lastSpot = null;
 function placeBubble(sel, fallback, point = false) {
   const bubble = app.querySelector('.tuto-bubble');
   const spot = app.querySelector('.tuto-spot');
-  const css = getComputedStyle(document.documentElement);
-  const edge = (side) => 8 + (parseFloat(css.getPropertyValue(`--safe-${side}`)) || 0);
   const w = bubble.offsetWidth; const h = bubble.offsetHeight;
   const el = sel && (app.querySelector(sel) || (fallback && app.querySelector(fallback)));
   const clampX = (x) => Math.max(edge('left'), Math.min(x, innerWidth - w - edge('right')));
@@ -1230,13 +1230,13 @@ function showZoom(el) {
   const w = zoomEl.offsetWidth; const h = zoomEl.offsetHeight;
   let top = r.bottom + 8;
   // Une carte de la main grandit au survol : on garde de la marge pour ne pas la couvrir.
-  if (top + h > innerHeight - 8) top = r.top - h - (el.closest('.hand-row') ? 26 : 8);
+  if (top + h > innerHeight - edge('bottom')) top = r.top - h - (el.closest('.hand-row') ? 26 : 8);
   let left = r.left + r.width / 2 - w / 2;
-  if (top < 8) { // ni dessous ni dessus : à côté
-    top = Math.max(8, Math.min(r.top, innerHeight - h - 8));
-    left = r.right + 8 + w < innerWidth ? r.right + 8 : r.left - w - 8;
+  if (top < edge('top')) { // ni dessous ni dessus : à côté
+    top = Math.max(edge('top'), Math.min(r.top, innerHeight - h - edge('bottom')));
+    left = r.right + w + edge('right') < innerWidth ? r.right + 8 : r.left - w - 8;
   }
-  zoomEl.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
+  zoomEl.style.left = `${Math.max(edge('left'), Math.min(left, innerWidth - w - edge('right')))}px`;
   zoomEl.style.top = `${top}px`;
 }
 
@@ -1277,13 +1277,13 @@ function showTip(el) {
   tipEl.hidden = false;
   const r = el.getBoundingClientRect();
   const w = tipEl.offsetWidth; const h = tipEl.offsetHeight;
-  const above = r.top - h - 10 >= 8;
+  const above = r.top - h - 10 >= edge('top');
   const top = above ? r.top - h - 10 : r.bottom + 10;
   const cx = r.left + r.width / 2;
-  const left = Math.max(8, Math.min(cx - w / 2, innerWidth - w - 8));
+  const left = Math.max(edge('left'), Math.min(cx - w / 2, innerWidth - w - edge('right')));
   tipEl.classList.toggle('below', !above);
   tipEl.style.left = `${left}px`;
-  tipEl.style.top = `${Math.max(8, Math.min(top, innerHeight - h - 8))}px`;
+  tipEl.style.top = `${Math.max(edge('top'), Math.min(top, innerHeight - h - edge('bottom')))}px`;
   tipEl.style.setProperty('--ax', `${Math.max(14, Math.min(cx - left, w - 14))}px`);
 }
 // Bulle en attente (mode « Avec délai ») : elle ne s'ouvre que si le pointeur reste sur le même élément.
@@ -1330,7 +1330,9 @@ document.addEventListener('contextmenu', (ev) => {
 document.documentElement.addEventListener('mouseleave', hideHover);
 document.addEventListener('focusin', (ev) => {
   if (!ev.target.matches || !ev.target.matches(':focus-visible')) return;
-  const tip = ev.target.closest('[data-tip]'); const zoom = ev.target.closest('[data-zoom]');
+  const tip = ev.target.closest('[data-tip]');
+  // Le bouton d'une offre est à côté de sa carte : il en montre l'aperçu.
+  const zoom = ev.target.closest('[data-zoom]') || ev.target.closest('.offer-item')?.querySelector('[data-zoom]');
   if (zoom) { hideTip(); showZoom(zoom); } else if (tip) { hideZoom(); showTip(tip); }
 });
 document.addEventListener('focusout', hideHover);

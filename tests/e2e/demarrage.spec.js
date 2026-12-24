@@ -47,6 +47,9 @@ test('toucher une créature proposée ne la prend pas, le bouton « Prendre » o
   await page.locator('[data-action=tipok]').click();
   await page.locator('.offer .card').first().click();
   await expect(page.locator('.draft h2')).toContainText('choix 1/3');
+  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: 'Prendre' }).first().focus();
+  await expect(page.locator('#zoom .kw, #zoom .card').first()).toBeAttached();
   await page.getByRole('button', { name: 'Prendre' }).first().click();
   await expect(page.locator('.draft h2')).toContainText('choix 2/3');
 });
