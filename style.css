@@ -103,9 +103,15 @@ h2, h3, p { margin: 0; }
 .chip.cond { background: rgba(255,107,107,.2); }
 .arts { display: flex; flex-wrap: nowrap; overflow: hidden; min-width: 0; }
 .arts .chip, .bag-foot .chip { padding: 1px 5px; margin-right: 2px; background: rgba(224,184,74,.2); box-shadow: inset 0 0 0 1px #e0b84a; }
-.toast { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: none; width: max-content; max-width: min(43.75rem, 90%);
+.toast { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 20; cursor: pointer; color: inherit; width: max-content; max-width: min(43.75rem, 90%);
   text-align: center; background: #16405a; border: 1px solid rgba(255,209,102,.5); border-radius: 10px; padding: 4px 12px; font-size: .9rem; }
-.reef .toast { top: 0; }
+.toast-x { margin-left: 8px; font-weight: 700; color: var(--accent2); }
+/* Sous la barre du haut, quelle que soit sa hauteur, au lieu de la couvrir. */
+.screen > .toast { position: static; transform: none; align-self: center; flex: none; }
+/* Sur le récif, seule la croix se touche (44 px) : les cases dessous restent jouables. */
+.reef .toast { top: 0; pointer-events: none; }
+.reef .toast-x { display: inline-block; padding: 14px 18px; margin: -14px -14px -14px -8px; pointer-events: auto; }
+body.dragging .toast-x { pointer-events: none; }
 .map-side .toast { position: static; transform: none; width: auto; max-width: none; }
 
 /* Carte */
