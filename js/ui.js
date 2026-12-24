@@ -364,13 +364,13 @@ function renderDive() {
     const st = n < d.tide || (n === d.tide && !placing) ? 'used' : n === d.tide ? 'now' : '';
     return `<span class="tide ${st}" data-tip="${d.history[i] !== undefined ? `Marée ${n} : ${fmt(d.history[i])}` : `Marée ${n}`}">🌊</span>`;
   }).join('');
-  // Conditions et écosystèmes actifs : au-delà de 3 pastilles, seules leurs icônes restent (le nom est dans la bulle),
+  // Conditions et écosystèmes actifs : au-delà de 3 pastilles (2 sur téléphone), seules leurs icônes restent (le nom est dans la bulle),
   // pour que la barre de score garde sa place au centre.
   const territory = r.depth >= 3 ? `<span class="chip cond" data-tip="${esc(DEPTHS[3].text)}">🚩<span class="cn"> Territoires</span></span>` : '';
   const chips = d.cond.length + (territory ? 1 : 0) + E.ecoStatus(r).filter((e) => e.tier).length;
   const hud = `<section class="hud">
     <div class="h-l"><div class="dname">${title} <span class="muted">· rangée ${node.row + 1}</span></div>
-      <div class="conds ${chips > 3 ? 'dense' : ''}">${d.cond.map(condChip).join('')}${territory}${ecoChips(r, true) || (d.cond.length || territory ? '' : '<span class="muted">Aucune condition</span>')}</div></div>
+      <div class="conds ${chips > (innerWidth <= 760 ? 2 : 3) ? 'dense' : ''}">${d.cond.map(condChip).join('')}${territory}${ecoChips(r, true) || (d.cond.length || territory ? '' : '<span class="muted">Aucune condition</span>')}</div></div>
     <div class="h-c">
       <div class="bar"><div class="fill ${d.score >= d.target && !plan ? 'ok' : ''}" style="width:${pct}%"></div><div class="ghost" style="left:${pct}%;width:${proj}%"></div></div>
       <div class="sc"><b>${fmt(d.score)}</b> / ${fmt(d.target)}${placing && info.total ? ` <span class="proj">+${fmt(info.total)}</span>` : ''}</div>
@@ -408,6 +408,8 @@ function renderDive() {
   };
   // Buffs du corail : une pastille par bonus, avec sa valeur (+1M, ×2M…).
   const buffChip = (b) => `<span class="crown ${b.hint ? 'hint' : ''} ${b.neg ? 'neg' : ''} ${b.icon === '🌊' ? 'rising' : ''}" data-tip="${esc(`${b.name} — ${b.text}`)}">${b.icon}<span class="cn"> ${esc(b.name)}</span> <span class="bv ${b.x ? 'x' : ''}">${b.val}</span></span>`;
+  // Écran en hauteur : au-delà de 2 coraux, le récif passe sur deux lignes.
+  const cols = r.corals.length > 2 && innerHeight > innerWidth ? 2 : r.corals.length;
   const corals = r.corals.map((c, ci) => {
     const k = CORALS[c.t];
     const ci2 = info.corals[ci];
@@ -415,26 +417,31 @@ function renderDive() {
     const crownB = shown.filter((b) => b.crown).map(buffChip).join('');
     const otherB = shown.filter((b) => !b.crown).map(buffChip).join('');
     // Pont : le Flanc ➡ de ce corail et le Flanc ⬅ du suivant. Inerte, à moitié occupé ou actif.
-    const ends = ci < r.corals.length - 1 ? [d.board[ci].E, d.board[ci + 1].W].filter(Boolean).length : 0;
-    const bridge = ci < r.corals.length - 1
-      ? `<div class="bridge ${['', 'half', 'on'][ends]}" data-tip="${esc(`Pont — Ce Flanc ➡ et le Flanc ⬅ du corail suivant sont voisins. | ${['Posez une créature de chaque côté pour les relier.', 'Plus qu’une créature à poser de l’autre côté.', 'Actif : ces deux créatures sont voisines.'][ends]}`)}"><span class="b-ic">🔗</span></div>` : '';
+    // En portrait, le pont vers la ligne suivante se dessine en deux bouts : après le Flanc ➡ et avant le Flanc ⬅.
+    const bridgeHTML = (a, side) => {
+      const ends = [d.board[a].E, d.board[a + 1].W].filter(Boolean).length;
+      const wraps = (a + 1) % cols === 0 ? ' (sur l’autre ligne)' : '';
+      return `<div class="bridge ${side} ${['', 'half', 'on'][ends]}" data-tip="${esc(`Pont — Le Flanc ➡ d’un corail et le Flanc ⬅ du suivant${wraps} sont voisins. | ${['Posez une créature de chaque côté pour les relier.', 'Plus qu’une créature à poser de l’autre côté.', 'Actif : ces deux créatures sont voisines.'][ends]}`)}"><span class="b-ic">🔗</span></div>`;
+    };
+    const bridge = ci < r.corals.length - 1 ? bridgeHTML(ci, '') : '';
+    const before = ci > 0 && ci % cols === 0 ? bridgeHTML(ci - 1, 'before') : '';
     // Marée montante : la mer monte sur ce corail à cette marée, annoncé avant même la première pose.
     const surge = ci === d.surge && E.surgeMult(r) > 0
       ? `<div class="surge-tag" data-tip="${esc(`🌊 Marée montante — La mer monte sur ce corail à cette marée : +${E.surgeMult(r)} Mult s’il porte des créatures (+${BASE.risingMult} par marée déjà jouée). | À chaque marée, elle choisit un autre corail.`)}">🌊 +${E.surgeMult(r)}M</div>` : '';
-    return `<div class="coral-wrap ${bridge ? 'has-bridge' : ''}"><div class="coral ${surge ? 'surged' : ''}" style="--fam:${k.color}">
+    return `<div class="coral-wrap ${bridge ? 'has-bridge' : ''} ${before ? 'has-before' : ''}"><div class="coral ${surge ? 'surged' : ''}" style="--fam:${k.color}">
       ${beats[ci] ? `<div class="wave" style="--pow:${beats[ci].rang};${delay(beats[ci].t + RETARD_SCORE)}"></div>` : ''}
       ${slotHTML(ci, 'N')}${slotHTML(ci, 'W')}
       <div class="core" data-zoom>${zoomTpl(coralCard(c.t, { lvl: c.lvl }))}<div class="em">${k.emoji}</div><div class="nm">${k.name}</div><div class="mb">Mult ${k.mult + c.lvl}</div>${surge}</div>
       ${slotHTML(ci, 'E')}${slotHTML(ci, 'S')}
       <div class="crowns tl">${crownB}</div><div class="crowns tr">${otherB}</div>
-      ${bridge}
+      ${before}${bridge}
     </div>
     <div class="formula ${ci2.halved ? 'halved' : ''} ${beats[ci] ? 'pop' : ''}" ${beats[ci] ? `style="--pow:${beats[ci].rang};${delay(beats[ci].t + RETARD_SCORE)}"` : ''}>
       <span class="ecl" data-tip="Éclat : somme des créatures">${fmt(ci2.eclat)}</span> × <span class="mlt" data-tip="Mult total">${ci2.multTot}</span> = <b>${fmt(ci2.score)}</b>
       ${ci2.halved ? `<span class="ign" data-tip="${esc(`${CONDITIONS.leviathan.name} — ${CONDITIONS.leviathan.text}`)}">🐉 ÷2</span>` : ''}
     </div></div>`;
   }).join('');
-  const reef = `<section class="reef">${toast()}<div class="reef-row ${innerWidth / r.corals.length < 260 || innerHeight < 640 ? 'dense' : ''}" style="--n:${r.corals.length}">${corals}</div></section>`;
+  const reef = `<section class="reef">${toast()}<div class="reef-row ${innerWidth / cols < 260 || innerHeight < 640 ? 'dense' : ''} ${cols < r.corals.length ? 'two' : ''}" style="--cols:${cols};--rows:${Math.ceil(r.corals.length / cols)}">${corals}</div></section>`;
 
   // Barre d'action
   let bar;
@@ -445,11 +452,11 @@ function renderDive() {
         <button class="btn primary" data-action="remousok" ${ui.rsel.length ? '' : 'disabled'}>Remuer ${ui.rsel.length || ''}</button>
         <button class="btn ghost" data-action="remouscancel">Annuler</button>`;
     } else {
-      const tip = sel ? 'Choisissez un emplacement <span class="glow">en surbrillance</span>.' : `Glissez une créature vers un emplacement autour d’un corail, ou ${parGeste('cliquez sur', 'touchez')} l’une puis ${parGeste('sur ', '')}l’autre. Glissez-la dans la main pour la ranger.`;
+      const tip = sel ? 'Choisissez un emplacement <span class="glow">en surbrillance</span>.' : parGeste('Glissez une créature vers un emplacement autour d’un corail, ou cliquez sur l’une puis sur l’autre. Glissez-la dans la main pour la ranger.', 'Glissez une créature autour d’un corail, ou touchez l’une puis l’autre.');
       bar = `<div class="msg">Marée <b>${d.tide}/${d.tidesMax}</b> — ${tip}${info.factors.length ? ` <span class="badge">${info.factors.join(' · ')}</span>` : ''}</div>
-        <button class="btn ghost" data-action="surrenderask" ${S.tuto ? 'disabled' : ''} data-tip="${esc(`Remonter — Abandonner cette plongée : elle compte comme ratée (${d.type === 'boss' ? 'fin de l’expédition' : '−1 🫧'}).`)}">🏳️ Remonter</button>
+        <button class="btn ghost" data-action="surrenderask" ${S.tuto ? 'disabled' : ''} data-tip="${esc(`Remonter — Abandonner cette plongée : elle compte comme ratée (${d.type === 'boss' ? 'fin de l’expédition' : '−1 🫧'}).`)}" aria-label="Remonter">🏳️<span class="wide-only"> Remonter</span></button>
         <button class="btn" data-action="remous" ${d.remous > 0 && d.hand.length && !S.tuto ? '' : 'disabled'}>🌀 Remous (${d.remous})</button>
-        <button class="btn primary big" data-action="launch" ${(n || !d.hand.length) && (!S.tuto || TUTO[S.tuto.i].launch) ? '' : 'disabled'}>Lancer la marée 🌊 <span class="proj-btn">+${fmt(info.total)}</span></button>`;
+        <button class="btn primary big" data-action="launch" ${(n || !d.hand.length) && (!S.tuto || TUTO[S.tuto.i].launch) ? '' : 'disabled'}>Lancer<span class="wide-only"> la marée</span> 🌊 <span class="proj-btn">+${fmt(info.total)}</span></button>`;
     }
   } else {
     const L = d.last;
@@ -917,7 +924,7 @@ const TUTO = [
     focus: ['.coral-wrap:first-child .formula .ecl', '.coral-wrap:first-child .formula .mlt', '.coral-wrap:first-child .core .mb', '.coral-wrap:first-child .slot.s-S .bdg.mul', '.coral-wrap:first-child .crowns.tl .crown'],
     text: () => `Chaque corail marque l'${fl(0, 'Éclat', 'ecl')} de ses créatures multiplié par son ${fl(1, 'Mult', 'mlt')}. Celui de l'Anémone est passé de 1 à <b>4</b> : ${fl(2, '1 de base', 'mlt')}, ${fl(3, '+2 pour la Méduse', 'mlt')}, ${fl(4, '+1 parce que sa couronne est complète 💠', 'mlt')}. C'est en empilant le Mult que naissent les gros scores.` },
   { title: 'Lancez la marée', launch: true, target: () => '[data-action="launch"]', focus: ['.h-c .ghost', '.proj-btn'],
-    text: () => `Posez d'autres créatures si vous le voulez : plus le récif est rempli, plus la marée rapporte, et ${fl(0, 'la barre')} montre d'avance ${fl(1, 'ce qu\'elle ajoutera')}. Une erreur ? ${parGeste('Recliquez sur', 'Touchez')} une créature posée pour la reprendre. Puis ${parGeste('cliquez sur', 'touchez')} <b>Lancer la marée</b>.`,
+    text: () => `Posez d'autres créatures si vous le voulez : plus le récif est rempli, plus la marée rapporte, et ${fl(0, 'la barre')} montre d'avance ${fl(1, 'ce qu\'elle ajoutera')}. Une erreur ? ${parGeste('Recliquez sur', 'Touchez')} une créature posée pour la reprendre. Puis ${parGeste('cliquez sur <b>Lancer la marée</b>', 'touchez <b>Lancer</b>')}.`,
     done: () => dive().phase === 'scored' },
   { title: 'Vous savez jouer !', final: true, target: () => '.actionbar', focus: ['.tide-total'],
     text: () => `${fl(0, 'Les points')} s'ajoutent à votre score. Les créatures posées partent à la défausse, celles restées en main sont gardées pour la marée suivante.<br>Finissez cette plongée : le reste du jeu vous sera présenté pas à pas, au moment où vous le rencontrerez 💡.` },
