@@ -203,7 +203,7 @@ function topbar(extra = '') {
       <button class="btn tiny" data-action="menu">Menu</button></div>
   </header>`;
 }
-const toast = () => (S.run.toast ? `<div class="toast">${esc(S.run.toast)}</div>` : '');
+const toast = () => (S.run.toast ? `<button class="toast" data-action="toastoff" data-tip="Fermer">${esc(S.run.toast)} <span class="toast-x" aria-hidden="true">✕</span></button>` : '');
 
 // ── Écran titre ─────────────────────────────────────────────
 // Condition de déblocage remplie ? (fonction hoistée : la migration de `meta` l'appelle plus haut)
@@ -1567,6 +1567,7 @@ const handlers = {
     resetUI();
   },
   leave: () => E.backToMap(S.run),
+  toastoff: () => { S.run.toast = null; },
 
   hand: (el) => {
     const id = +el.dataset.id;

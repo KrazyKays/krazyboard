@@ -394,3 +394,27 @@ test('téléphone : le récif reste en place, seule la main défile et garde sa 
   await page.locator('.slot.target').first().tap();
   await expect(page.locator('.hand .card')).toHaveCount(8);
 });
+
+test('une notification ne couvre pas la barre du haut et se ferme d’un appui', async ({ page }, testInfo) => {
+  await page.goto('./?debug');
+  await page.locator('[data-action=newrun]').click();
+  await page.locator('[data-action=tipsoff]').click();
+  await page.evaluate(() => {
+    const { S, E } = window;
+    const run = E.newRun({ seed: 1, kit: { corals: ['table', 'cerveau'], bag: Array(8).fill('crabe') } });
+    const noeud = E.availableNodes(run)[0];
+    noeud.type = 'rest';
+    E.enterNode(run, noeud.row, noeud.lane);
+    run.toast = '🐙 Poulpe devient 🦎 Caméléon : Compte comme toutes les familles.';
+    S.run = run;
+    window.render();
+  });
+  await capture(page, testInfo, 'notification');
+  const toast = page.locator('.toast');
+  const banc = await page.locator('[data-action=bag]').boundingBox();
+  expect((await toast.boundingBox()).y).toBeGreaterThanOrEqual(banc.y + banc.height);
+  await toast.click();
+  await expect(toast).toHaveCount(0);
+  await page.locator('[data-action=bag]').click();
+  await expect(page.locator('.modal')).toBeVisible();
+});
