@@ -194,16 +194,17 @@ h2, h3, p { margin: 0; }
 
 /* Récif : la taille d'une case dépend de la place et du nombre de coraux */
 .reef { position: relative; flex: 1; min-height: 0; }
-.reef-row { height: 100%; container-type: size; display: flex; align-items: center; justify-content: center; }
-.reef-row > * { --cell: min(100px, calc((100cqh - 42px) / 2.7), calc((100cqw / var(--n) - 34px) / 3)); }
+.reef-row { height: 100%; container-type: size; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; row-gap: 8px; }
+.reef-row > * { --cell: min(100px, calc((100cqh / var(--rows) - 42px) / 2.7), calc((100cqw / var(--cols) - 40px) / 3)); }
 .coral-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; }
-.coral-wrap.has-bridge { margin-right: 34px; }
+.coral-wrap.has-bridge { margin-right: 34px; } .coral-wrap.has-before { margin-left: 34px; }
 .coral { position: relative; display: grid; gap: 3px; font-size: max(9px, calc(var(--cell) * .14));
   grid-template-columns: repeat(3, var(--cell)); grid-template-rows: calc(var(--cell) * .85) var(--cell) calc(var(--cell) * .85);
   grid-template-areas: ". N ." "W core E" ". S ."; }
 /* Pont : un lien qui part du Flanc ➡ et arrive au Flanc ⬅ du corail suivant. */
 .bridge { --link: var(--accent2); position: absolute; left: 100%; top: 50%; width: 34px; height: 30px; transform: translateY(-50%); z-index: 1;
   display: flex; align-items: center; justify-content: center; cursor: help; }
+.bridge.before { left: auto; right: 100%; }
 .bridge::before { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; margin-top: -2px; border-top: 4px dashed var(--link); opacity: .75; }
 .b-ic { position: relative; width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; line-height: 1; border-radius: 50%;
   background: #0b3350; border: 2px solid var(--link); }
@@ -461,15 +462,23 @@ body.dragging .card[data-action]:hover { transform: none; }
   #app { height: auto; overflow: visible; }
   .screen, .title-screen { height: auto; }
   .topbar { flex-wrap: wrap; }
-  .hud { grid-template-columns: 1fr; }
-  .h-r { align-items: flex-start; }
+  .hud { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .h-c { grid-area: 2 / 1 / auto / -1; }
+  .wide-only { display: none; }
   .map-wrap { grid-template-columns: 1fr; }
   .map { height: auto; width: min(420px, 100%); }
   .reef { flex: none; height: 300px; }
   .offer, .shop-top { flex-wrap: wrap; }
 }
-/* Téléphone en portrait : le vide autour du récif compense la hauteur des boutons au doigt. */
-@media (max-width: 760px) and (pointer: coarse) { .reef { height: 270px; } }
+/* Écran étroit : la largeur fixe la taille des cases, et le récif prend la hauteur qu'il lui faut. */
+@media (max-width: 760px) {
+  .reef { height: auto; padding: 8px 0; }
+  .reef-row { height: auto; container-type: inline-size; }
+  .reef-row > * { --cell: min(100px, calc((100cqw / var(--cols) - 40px) / 3)); }
+  /* Deux lignes : juste la taille d'un doigt, pour garder la main à l'écran. */
+  .reef-row.two > * { --cell: min(46px, calc((100cqw / var(--cols) - 40px) / 3)); }
+  .reef-row.two { row-gap: 4px; }
+}
 
 /* Écran bas (téléphone en paysage) : les grilles de cartes défilent au lieu de s'écraser. */
 @media (max-height: 480px) {
