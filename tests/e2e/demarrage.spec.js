@@ -249,3 +249,31 @@ test('un récif de 4 coraux tient dans l’écran, avec des cases assez grandes'
     if (!c.pont) expect(c.largeur).toBeGreaterThanOrEqual(44);
   }
 });
+
+test('habillage : le fond suit la zone et une pose fait remonter des bulles, sauf si les animations sont réduites', async ({
+  page,
+}) => {
+  await page.goto('./?debug');
+  await page.locator('[data-action=newrun]').click();
+  await page.locator('[data-action=tipsoff]').click();
+  const poser = () =>
+    page.evaluate(() => {
+      const { S, E } = window;
+      const run = E.newRun({ seed: 1, kit: { corals: ['table', 'cerveau'], bag: Array(8).fill('crabe') } });
+      run.zone = 2;
+      const noeud = E.availableNodes(run)[0];
+      E.enterNode(run, noeud.row, noeud.lane);
+      S.run = run;
+      window.render();
+      document.querySelector('.hand [data-action=hand]').click();
+      document.querySelector('.slot.target').click();
+      return {
+        zone: document.getElementById('fond').dataset.zone,
+        bulles: document.querySelectorAll('.bulle').length,
+      };
+    });
+  expect(await poser()).toEqual({ zone: '2', bulles: 7 });
+  await expect(page.locator('.bulle')).toHaveCount(0); // elles se retirent toutes seules
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await poser()).toEqual({ zone: '2', bulles: 0 });
+});

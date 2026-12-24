@@ -123,6 +123,7 @@ js/data.js        créatures, coraux, mutations, écosystèmes, artefacts, condi
 js/engine.js      règles du jeu, carte, plongées, score, boutique, événements (sans affichage)
 js/ui.js          rendu et interactions (animation de la marée minutée dans js/maree.js)
 js/son.js         sons synthétisés dans le navigateur (volume dans les Options)
+js/effets.js      bulles à la pose et à la victoire
 js/debug.js       panneau ?debug=1 (texte du rapport dans js/rapport.js)
 js/version.js     version affichée, remplie au build
 scripts/          build, serveur local et simulation d'équilibrage (simuler.js)
