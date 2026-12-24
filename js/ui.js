@@ -357,10 +357,11 @@ function renderDive() {
   }).join('');
   // Conditions et écosystèmes actifs : au-delà de 3 pastilles, seules leurs icônes restent (le nom est dans la bulle),
   // pour que la barre de score garde sa place au centre.
-  const chips = d.cond.length + E.ecoStatus(r).filter((e) => e.tier).length;
+  const territory = r.depth >= 3 ? `<span class="chip cond" data-tip="${esc(DEPTHS[3].text)}">🚩<span class="cn"> Territoires</span></span>` : '';
+  const chips = d.cond.length + (territory ? 1 : 0) + E.ecoStatus(r).filter((e) => e.tier).length;
   const hud = `<section class="hud">
     <div class="h-l"><div class="dname">${title} <span class="muted">· rangée ${node.row + 1}</span></div>
-      <div class="conds ${chips > 3 ? 'dense' : ''}">${d.cond.map(condChip).join('')}${ecoChips(r, true) || (d.cond.length ? '' : '<span class="muted">Aucune condition</span>')}</div></div>
+      <div class="conds ${chips > 3 ? 'dense' : ''}">${d.cond.map(condChip).join('')}${territory}${ecoChips(r, true) || (d.cond.length || territory ? '' : '<span class="muted">Aucune condition</span>')}</div></div>
     <div class="h-c">
       <div class="bar"><div class="fill ${d.score >= d.target ? 'ok' : ''}" style="width:${pct}%"></div><div class="ghost" style="left:${pct}%;width:${proj}%"></div></div>
       <div class="sc"><b data-count="${d.score}">${fmt(d.score)}</b> / ${fmt(d.target)}${placing && info.total ? ` <span class="proj">+${fmt(info.total)}</span>` : ''}</div>

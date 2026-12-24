@@ -119,3 +119,49 @@ test('le Coquillage porte-bonheur ne sauve pas une plongée abandonnée', () => 
   assert.equal(run.oxygen, run.oxygenMax - 1);
   assert.ok(run.artifacts.includes('trefle'));
 });
+
+test('Profondeur 3 : sur un corail, seule la plus forte de chaque espèce marque', () => {
+  const run = plongeeAvec(['crabe', 'crabe', 'tortue']);
+  E.inst(run, run.dive.board[0].E.id).bonus = 2;
+  assert.ok(!E.scoreTide(run).byKey['0:N'].silenced);
+  run.depth = 3;
+  const { byKey } = E.scoreTide(run);
+  assert.deepEqual(
+    ['N', 'E', 'S'].map((s) => byKey[`0:${s}`].silenced),
+    [true, false, false],
+  );
+  assert.equal(byKey['0:N'].pts, 0);
+});
+
+test('Profondeur 3 : le Mult permanent, Fluo et Écho comptent dans la force', () => {
+  for (const plus of [{ mbonus: 3 }, { mut: 'fluo' }, { mut: 'echo' }]) {
+    const run = plongeeAvec(['nautile', 'nautile']);
+    run.depth = 3;
+    Object.assign(E.inst(run, run.dive.board[0].E.id), plus);
+    const { byKey } = E.scoreTide(run);
+    assert.deepEqual([byKey['0:N'].silenced, byKey['0:E'].silenced], [true, false], JSON.stringify(plus));
+  }
+});
+
+test('Profondeur 3 : à égalité une seule marque, et deux Sacs plastiques gardent chacun leur malus', () => {
+  const egales = plongeeAvec(['crabe', 'crabe']);
+  egales.depth = 3;
+  assert.deepEqual(
+    Object.values(E.scoreTide(egales).byKey).map((x) => x.silenced),
+    [false, true],
+  );
+  const sacs = plongeeAvec(['plastique', 'plastique']);
+  sacs.depth = 3;
+  assert.ok(Object.values(E.scoreTide(sacs).byKey).every((x) => !x.silenced && x.mult === -2));
+});
+
+test('Profondeur 4 : un Sac plastique au départ, puis à chaque zone', () => {
+  const sacs = (run) => run.bag.filter((c) => c.t === 'plastique').length;
+  assert.equal(sacs(E.newRun({ seed: 1, depth: 3 })), 0);
+  const run = E.newRun({ seed: 1, depth: 4 });
+  assert.equal(sacs(run), 1);
+  run.pos = { row: run.map.rows.length - 1, lane: 1 };
+  E.backToMap(run);
+  assert.equal(run.zone, 1);
+  assert.equal(sacs(run), 2);
+});

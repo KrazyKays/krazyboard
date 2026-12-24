@@ -439,8 +439,8 @@ export const DEPTHS = [
   { name: 'Surface', text: 'Difficulté normale.' },
   { name: 'Profondeur 1', text: 'Objectifs +10 %.' },
   { name: 'Profondeur 2', text: '−1 Remous à chaque plongée, plongées périlleuses et gardiens +5 %.' },
-  { name: 'Profondeur 3', text: '−1 🫧 Oxygène maximum.' },
-  { name: 'Profondeur 4', text: 'Prix du Comptoir +25 %.' },
+  { name: 'Profondeur 3', text: 'Territoires : sur un même corail, une seule créature de chaque espèce marque, la plus forte.' },
+  { name: 'Profondeur 4', text: 'Eaux polluées : un Sac plastique rejoint votre banc au départ, puis à chaque nouvelle zone.' },
   { name: 'Profondeur 5', text: 'Les gardiens ont une condition supplémentaire.' },
 ];
 
