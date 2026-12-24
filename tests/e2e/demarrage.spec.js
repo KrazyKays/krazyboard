@@ -231,12 +231,18 @@ test('un récif de 4 coraux tient dans l’écran, avec des cases assez grandes'
     E.enterNode(run, noeud.row, noeud.lane);
     S.run = run;
     window.render();
+    // Une longue formule ne doit pas ajouter de ligne au récif.
+    for (const f of document.querySelectorAll('.formula')) f.textContent = '1 240 × 128 = 158 720 🐉 ÷2';
     return [...document.querySelectorAll('.reef .slot, .reef .bridge')].map((e) => {
       const r = e.getBoundingClientRect();
       return { pont: e.matches('.bridge'), gauche: r.left, droite: r.right, largeur: r.width, ecran: innerWidth };
     });
   });
   await capture(page, testInfo, 'recif-4');
+  const lignes = await page.evaluate(
+    () => new Set([...document.querySelectorAll('.coral-wrap')].map((e) => e.offsetTop)).size,
+  );
+  expect(lignes).toBe(testInfo.project.name === 'desktop' ? 1 : 2);
   for (const c of cases) {
     expect(c.gauche).toBeGreaterThanOrEqual(0);
     expect(c.droite).toBeLessThanOrEqual(c.ecran);

@@ -196,7 +196,8 @@ h2, h3, p { margin: 0; }
 .reef { position: relative; flex: 1; min-height: 0; }
 .reef-row { height: 100%; container-type: size; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; row-gap: 8px; }
 .reef-row > * { --cell: min(100px, calc((100cqh / var(--rows) - 42px) / 2.7), calc((100cqw / var(--cols) - 40px) / 3)); }
-.coral-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; }
+/* Largeur fixe : une longue formule dépasse, centrée, sans envoyer le corail à la ligne. */
+.coral-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; width: calc(var(--cell) * 3 + 6px); }
 .coral-wrap.has-bridge { margin-right: 34px; } .coral-wrap.has-before { margin-left: 34px; }
 .coral { position: relative; display: grid; gap: 3px; font-size: max(9px, calc(var(--cell) * .14));
   grid-template-columns: repeat(3, var(--cell)); grid-template-rows: calc(var(--cell) * .85) var(--cell) calc(var(--cell) * .85);
@@ -478,6 +479,7 @@ body.dragging .card[data-action]:hover { transform: none; }
   /* Deux lignes : juste la taille d'un doigt, pour garder la main à l'écran. */
   .reef-row.two > * { --cell: min(46px, calc((100cqw / var(--cols) - 40px) / 3)); }
   .reef-row.two { row-gap: 4px; }
+  .formula { padding: 1px 6px; font-size: .78rem; }
 }
 
 /* Écran bas (téléphone en paysage) : les grilles de cartes défilent au lieu de s'écraser. */
