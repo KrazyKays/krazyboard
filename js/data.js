@@ -134,7 +134,7 @@ export const CREATURES = {
   baleine: { name: 'Baleine', emoji: '🐋', fam: 'mammifere', pts: 10, rar: 'r',
     text: 'Chant : +1 Mult à tous les coraux.' },
   orque: { name: 'Orque', emoji: '🐳', fam: 'mammifere', pts: 6, rar: 'r',
-    text: 'Prédateur : après la marée, dévore son voisin le plus faible (retiré du banc pour toujours) et gagne +4 Éclat permanent. Il choisit un Parasite s’il le peut, épargne les voisins qui donnent du Mult et laisse toujours au moins 6 créatures dans le banc.',
+    text: 'Prédateur : après la marée, dévore son voisin le plus faible, perdu pour toujours, et gagne +4 Éclat permanent.',
     after: (x, B, out) => {
       if (B.bagCount - out.devoured.size <= BASE.minBag) return;
       const nbs = x.nbs.filter((n) => n.t !== 'orque' && !out.devoured.has(n.id));
@@ -354,7 +354,7 @@ export const KEYWORDS = [
   { name: 'Fidèle', cat: 'skill', match: 'Fidèles?', text: 'Après la marée, elle revient directement en main au lieu de partir à la défausse.' },
   { name: 'Éclosion', cat: 'skill', match: 'Éclosion', text: 'Après le nombre indiqué de marées jouées sur le récif, la créature se transforme pour toujours. Une marée compte même si elle est réduite au silence. Elle garde ses bonus et sa mutation.' },
   { name: 'Grandit', cat: 'skill', match: 'Grandit', text: 'Le bonus gagné est permanent : il reste acquis jusqu’à la fin de l’expédition.' },
-  { name: 'Prédateur', cat: 'skill', match: 'Prédateurs?', text: 'Se nourrit de ses voisins. Le Requin réduit au silence les Poissons voisins le temps de la marée ; l’Orque retire sa proie du banc pour toujours.' },
+  { name: 'Prédateur', cat: 'skill', match: 'Prédateurs?', text: 'Se nourrit de ses voisins. Le Requin réduit au silence les Poissons voisins le temps de la marée ; l’Orque retire sa proie du banc pour toujours : un Parasite en priorité, jamais un voisin qui donne du Mult, et jamais s’il reste moins de 7 créatures dans le banc.' },
   { name: 'Parasite', cat: 'skill', match: 'Parasites?', text: 'Carte nuisible qui encombre votre banc. Relâchez-la au comptoir, ou faites-la retirer par un Orque ou un Labre nettoyeur.' },
   { name: 'Pose', cat: 'skill', match: 'Pose', text: 'Effet immédiat au moment où vous posez la créature. Elle ne peut alors plus être déplacée pendant cette marée.' },
   { name: 'Voisin', cat: 'place', match: '[Vv]oisin(?:e|s|es)?', text: 'Les deux emplacements qui touchent la créature sur sa couronne. Un Flanc ➡ touche aussi le Flanc ⬅ du corail suivant.' },

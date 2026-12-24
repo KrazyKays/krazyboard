@@ -677,11 +677,13 @@ const RULES = `
   Le bandeau en haut d’une carte indique son type : 🐾 créature, 🪸 corail, 🏺 artefact ou 🧬 mutation.
   Glissez-déposez les créatures pour les poser, les déplacer ou les échanger sur le récif, les reprendre en main ou choisir l’ordre de votre main.</p>`;
 
-// Grille calculée pour que toutes les cartes tiennent dans la fenêtre.
+// Grille calculée pour que toutes les cartes tiennent dans la fenêtre. Sur téléphone, elle défile :
+// on limite les colonnes pour que les noms restent lisibles.
+const COLL_MIN = 81; // écart compris
 function collGrid(n, reserved) {
   const w = Math.min(1276, innerWidth - 76);
   const h = Math.max(120, innerHeight - reserved);
-  const cols = Math.max(1, Math.ceil(Math.sqrt((n * w) / (h * 1.1))));
+  const cols = Math.max(1, Math.min(Math.floor(w / COLL_MIN), Math.ceil(Math.sqrt((n * w) / (h * 1.1)))));
   return `--cols:${cols};--rows:${Math.ceil(n / cols)}`;
 }
 
@@ -690,7 +692,7 @@ function collGroups(groups, reserved) {
   const w = Math.min(1276, innerWidth - 76);
   const h = Math.max(120, innerHeight - reserved - groups.length * 24);
   const rows = (cols, g) => Math.ceil(g.cards.length / cols);
-  const maxCols = Math.max(1, ...groups.map((g) => g.cards.length));
+  const maxCols = Math.max(1, Math.min(Math.floor(w / COLL_MIN), Math.max(...groups.map((g) => g.cards.length))));
   let cols = 1;
   while (cols < maxCols && (w * groups.reduce((a, g) => a + rows(cols, g), 0)) / (cols * h) > 1.1) cols++;
   return `<div class="coll-groups">${groups.map((g) => `<div class="coll-group" style="--rows:${rows(cols, g)}">
@@ -1769,6 +1771,13 @@ document.addEventListener('keydown', (ev) => {
   render();
 });
 
-window.addEventListener('resize', () => { endDrag(); if (!tideRaf) render(); });
+window.addEventListener('resize', () => {
+  endDrag();
+  if (tideRaf) return;
+  // Sur téléphone, la barre d'adresse qui se replie déclenche aussi un resize : la fenêtre ouverte garde son défilement.
+  const defile = app.querySelector('.modal')?.scrollTop;
+  render();
+  if (defile) app.querySelector('.modal').scrollTop = defile;
+});
 
 render();
