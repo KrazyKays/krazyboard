@@ -11,17 +11,6 @@ import { VOLUMES, jouer, reglerVolume } from './son.js';
 import { bulles } from './effets.js';
 import { VERSION } from './version.js';
 
-// PROTOTYPE jetable (?variant=A|B|C|D) : quelle disposition de la main sur téléphone ? À retirer après le verdict.
-const VARIANTES = { A: 'éventail (actuel)', B: 'vignettes + détail', C: 'liste, tout visible', D: 'liste, récif fixe' };
-let varianteVoulue = new URLSearchParams(location.search).get('variant')?.toUpperCase();
-let carteLue = null; // variante B : la dernière carte touchée, à toute étape de la marée
-const varianteMain = () => {
-  if (!VARIANTES[varianteVoulue] || innerWidth > 760) return null;
-  return varianteVoulue === 'D' && innerHeight < 560 ? 'C' : varianteVoulue; // fenêtre trop basse pour un récif fixe
-};
-const barreVariante = (variante) => (variante ? `<div class="proto-barre"><button class="btn" data-action="variante" data-i="-1" aria-label="Variante précédente">◀</button>
-  <span>Main ${variante} : <b>${VARIANTES[variante]}</b></span><button class="btn" data-action="variante" data-i="1" aria-label="Variante suivante">▶</button></div>` : '');
-
 const app = document.getElementById('app');
 const fond = document.getElementById('fond');
 const SAVE_KEY = 'krazy-sea-run-v3';
@@ -199,7 +188,7 @@ function artifactCard(a, extra = '') {
 }
 const artifactChip = (a) => `<span class="chip" data-tip="${esc(`${ARTIFACTS[a].name} — ${ARTIFACTS[a].text}`)}">${ARTIFACTS[a].emoji}</span>`;
 const condChip = (k) => `<span class="chip cond" data-tip="${esc(`${CONDITIONS[k].name} — ${CONDITIONS[k].text}`)}">${CONDITIONS[k].emoji}<span class="cn"> ${CONDITIONS[k].name}</span></span>`;
-const oxygen = (r) => `<span class="o2" data-tip="Oxygène : vos points de vie. Une plongée ratée coûte 1 🫧.">${'🫧'.repeat(Math.max(0, r.oxygen))}<span class="o2-off">${'🫧'.repeat(Math.max(0, r.oxygenMax - r.oxygen))}</span></span>`;
+const oxygen = (r) => `<span class="o2 ${r.oxygenMax > 3 ? 'serre' : ''}" data-tip="Oxygène : vos points de vie. Une plongée ratée coûte 1 🫧.">${'🫧'.repeat(Math.max(0, r.oxygen))}<span class="o2-off">${'🫧'.repeat(Math.max(0, r.oxygenMax - r.oxygen))}</span></span>`;
 
 function topbar(extra = '') {
   const r = S.run;
@@ -456,19 +445,17 @@ function renderDive() {
   const reef = `<section class="reef">${toast()}<div class="reef-row ${innerWidth / cols < 260 || innerHeight < 640 ? 'dense' : ''} ${cols < r.corals.length ? 'two' : ''}" style="--cols:${cols};--rows:${Math.ceil(r.corals.length / cols)}">${corals}</div></section>`;
 
   // Barre d'action
-  const variante = varianteMain();
   let bar;
   if (placing) {
     const n = E.boardCount(r);
     if (ui.remous) {
-      bar = `<div class="msg">🌀 <b>Remous</b> : choisissez les créatures de votre main à renvoyer, vous en piocherez autant.</div>
+      bar = `<div class="msg">🌀 <b>Remous</b> : choisissez<span class="consigne"> les créatures de votre main à renvoyer, vous en piocherez autant</span>.</div>
         <button class="btn primary" data-action="remousok" ${ui.rsel.length ? '' : 'disabled'}>Remuer ${ui.rsel.length || ''}</button>
         <button class="btn ghost" data-action="remouscancel">Annuler</button>`;
     } else {
       const tip = sel ? 'Choisissez un emplacement <span class="glow">en surbrillance</span>.' : parGeste('Glissez une créature vers un emplacement autour d’un corail, ou cliquez sur l’une puis sur l’autre. Glissez-la dans la main pour la ranger.', 'Glissez une créature autour d’un corail, ou touchez l’une puis l’autre.');
       const facteurs = info.factors.length ? ` <span class="badge">${info.factors.join(' · ')}</span>` : '';
-      // Variante D : sans la consigne, les boutons tiennent sur une ligne et la place va aux cartes.
-      bar = `${variante !== 'D' ? `<div class="msg">Marée <b>${d.tide}/${d.tidesMax}</b> — ${tip}${facteurs}</div>` : facteurs && `<div class="msg">${facteurs}</div>`}
+      bar = `<div class="msg"><span class="consigne">Marée <b>${d.tide}/${d.tidesMax}</b> — ${tip}</span>${facteurs}</div>
         <button class="btn ghost" data-action="surrenderask" ${S.tuto ? 'disabled' : ''} data-tip="${esc(`Remonter — Abandonner cette plongée : elle compte comme ratée (${d.type === 'boss' ? 'fin de l’expédition' : '−1 🫧'}).`)}" aria-label="Remonter">🏳️<span class="wide-only"> Remonter</span></button>
         <button class="btn" data-action="remous" ${d.remous > 0 && d.hand.length && !S.tuto ? '' : 'disabled'}>🌀 Remous (${d.remous})</button>
         <button class="btn primary big" data-action="launch" ${(n || !d.hand.length) && (!S.tuto || TUTO[S.tuto.i].launch) ? '' : 'disabled'}>Lancer<span class="wide-only"> la marée</span> 🌊 <span class="proj-btn">+${fmt(info.total)}</span></button>`;
@@ -488,18 +475,16 @@ function renderDive() {
     const c = E.inst(r, id);
     const chosen = ui.remous && ui.rsel.includes(id);
     const locked = !!force && c.t !== force.t;
-    return creatureCard(c, { action: placing && !locked ? 'hand' : variante === 'B' ? 'lire' : '', sel: !ui.remous && sel === id, pick: ui.remous, chosen, dim: locked });
+    return creatureCard(c, { action: placing && !locked ? 'hand' : '', sel: !ui.remous && sel === id, pick: ui.remous, chosen, dim: locked });
   }).join('');
   const peek = E.has(r, 'lampe') && d.draw.length
     ? `<div class="peek">🔦 Prochaines : ${d.draw.slice(0, 3).map((id) => `<span data-tip="${esc(CREATURES[E.inst(r, id).t].name)}">${CREATURES[E.inst(r, id).t].emoji}</span>`).join(' ')}</div>` : '';
-  const lue = variante === 'B' && d.hand.includes(carteLue) ? E.inst(r, carteLue) : null;
-  const detail = variante !== 'B' ? '' : `<div class="proto-detail">${lue ? creatureCard(lue) : '<span class="muted">Touchez une créature pour lire son effet.</span>'}</div>`;
-  const handSec = `<section class="hand ${variante ? `proto-${variante}` : ''} ${variante === 'D' ? 'proto-C' : ''}"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
-    <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div>${detail}</section>${barreVariante(variante)}`;
+  const handSec = `<section class="hand"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
+    <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div></section>`;
 
-  const defileMain = app.querySelector('.proto-D .hand-row')?.scrollTop;
+  const defileMain = app.querySelector('.hand-row')?.scrollTop;
   app.innerHTML = `<div class="screen dive-screen ${plan ? 'playing' : ''}">${topbar()}${hud}${reef}<section class="actionbar">${bar}</section>${handSec}</div>`;
-  if (defileMain && variante === 'D') app.querySelector('.hand-row').scrollTop = defileMain;
+  if (defileMain) app.querySelector('.hand-row').scrollTop = defileMain;
 }
 
 // ── Récompense ──────────────────────────────────────────────
@@ -693,7 +678,7 @@ const RULES = `
   🌊 <b>Marée montante</b> : à partir de la deuxième marée, la mer monte sur un corail tiré au hasard, jamais le même deux fois de suite : il gagne +${BASE.risingMult} Mult par marée déjà jouée. Une plongée sans espoir ? 🏳️ <b>Remonter</b> l’abandonne (elle compte comme ratée).</p>
   <h4>Astuces</h4><p>${parGeste('Survolez une carte', 'Touchez une carte proposée ou une mini-carte')} pour lire la définition de ses mots-clés et voir les cartes qu’elle cite, comme la forme éclose d’un Œuf de requin.
   Le bandeau en haut d’une carte indique son type : 🐾 créature, 🪸 corail, 🏺 artefact ou 🧬 mutation.
-  Glissez-déposez les créatures pour les poser, les déplacer ou les échanger sur le récif, les reprendre en main ou choisir l’ordre de votre main.</p>`;
+  Glissez-déposez les créatures pour les poser, les déplacer ou les échanger sur le récif, les reprendre en main ou choisir l’ordre de votre main.${parGeste('', ' Au doigt, prenez la carte par son image.')}</p>`;
 
 // Taille d'un rem par rapport à 16px : il grandit sur les grands écrans (style.css).
 const echelle = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
@@ -926,11 +911,11 @@ const TUTO = [
   { target: () => '.hud', title: 'Le but', focus: ['.h-c .sc', '.tides', '.h-c .bar'],
     text: () => `Une plongée, c'est un ${fl(0, 'objectif de points')} à atteindre en 4 ${fl(1, 'marées 🌊')}. ${fl(2, 'La barre')} se remplit à chaque marée.` },
   { target: () => '.hand', title: 'Vos créatures', focus: ['.hand .c-pts'],
-    text: () => `Voici votre main, piochée dans votre banc. Chaque créature a un ${fl(0, 'Éclat', 'ecl')}, la pastille en haut à droite : ce qu'elle rapporte une fois posée.` },
+    text: () => `Voici votre main, piochée dans votre banc. Chaque créature a un ${fl(0, 'Éclat', 'ecl')}, sa pastille chiffrée : ce qu'elle rapporte une fois posée.` },
   { title: 'Posez une créature', force: { t: 'sardine', ci: 0, s: 'N' }, focus: () => (S.ui.sel ? ['.coral-wrap:first-child .core'] : []),
     text: () => (S.ui.sel
       ? `Posez-la sur la <b>Surface ⬆</b> de l'Anémone, l'emplacement <span class="glow">en surbrillance</span>. ${fl(0, 'L\'Anémone')} donne +3 Éclat aux Poissons posés dessus.`
-      : `${parGeste('Cliquez sur', 'Touchez')} une <b>Sardine</b>, ou faites-la glisser vers la <b>Surface ⬆</b> de l'Anémone.`) },
+      : `${parGeste('Cliquez sur', 'Touchez')} une <b>Sardine</b>, ou faites-la glisser${parGeste('', ' par son image')} vers la <b>Surface ⬆</b> de l'Anémone.`) },
   { title: 'Les voisins', force: { t: 'sardine', ci: 0, s: 'W' }, focus: () => (S.ui.sel ? ['.coral-wrap:first-child .slot.s-N'] : []),
     text: () => (S.ui.sel
       ? `Posez-la sur le <b>Flanc ⬅</b>, juste à côté de ${fl(0, 'la première')} : les deux Sardines se touchent.`
@@ -946,7 +931,7 @@ const TUTO = [
   { target: () => '.reef-row > .coral-wrap:first-child', title: 'Éclat × Mult',
     focus: ['.coral-wrap:first-child .formula .ecl', '.coral-wrap:first-child .formula .mlt', '.coral-wrap:first-child .core .mb', '.coral-wrap:first-child .slot.s-S .bdg.mul', '.coral-wrap:first-child .crowns.tl .crown'],
     text: () => `Chaque corail marque l'${fl(0, 'Éclat', 'ecl')} de ses créatures multiplié par son ${fl(1, 'Mult', 'mlt')}. Celui de l'Anémone est passé de 1 à <b>4</b> : ${fl(2, '1 de base', 'mlt')}, ${fl(3, '+2 pour la Méduse', 'mlt')}, ${fl(4, '+1 parce que sa couronne est complète 💠', 'mlt')}. C'est en empilant le Mult que naissent les gros scores.` },
-  { title: 'Lancez la marée', launch: true, target: () => '[data-action="launch"]', focus: ['.h-c .ghost', '.proj-btn'],
+  { title: 'Lancez la marée', launch: true, target: () => '[data-action="launch"]', focus: ['.h-c .ghost', '.h-c .proj'],
     text: () => `Posez d'autres créatures si vous le voulez : plus le récif est rempli, plus la marée rapporte, et ${fl(0, 'la barre')} montre d'avance ${fl(1, 'ce qu\'elle ajoutera')}. Une erreur ? ${parGeste('Recliquez sur', 'Touchez')} une créature posée pour la reprendre. Puis ${parGeste('cliquez sur <b>Lancer la marée</b>', 'touchez <b>Lancer</b>')}.`,
     done: () => dive().phase === 'scored' },
   { title: 'Vous savez jouer !', final: true, target: () => '.actionbar', focus: ['.tide-total'],
@@ -1045,7 +1030,7 @@ const TIPS = [
     text: `Les créatures posées partent à la défausse, celles restées en main sont gardées. À la marée suivante, vous complétez votre main depuis la pioche.` },
   { id: 'hover', title: 'Lire une carte', target: '.hand', when: (r) => placing(r) && r.dive.tide >= 2,
     text: parGeste(`<b>Survolez une carte</b> pour l'agrandir : la bulle définit ses mots-clés et montre les cartes qu'elle cite. Les pastilles et les icônes ont aussi leur bulle.`,
-      `<b>Touchez une carte</b> de votre main : elle passe devant les autres. Touchez un corail, une pastille ou une icône pour ouvrir sa bulle.`) },
+      `<b>Touchez une carte</b> de votre main : elle est prête à être posée. Touchez un corail, une pastille ou une icône pour ouvrir sa bulle.`) },
   { id: 'sed', title: 'Les Sédentaires', when: (r) => placing(r) && !!handOf(r, (d) => d.sed),
     target: (r) => `.hand [data-t="${handOf(r, (d) => d.sed).t}"]`,
     text: `Une créature <b>Sédentaire</b> reste sur le récif d'une marée à l'autre, jusqu'à la fin de la plongée : elle marque à chaque marée, mais garde son emplacement.` },
@@ -1053,7 +1038,7 @@ const TIPS = [
     text: `Occupez tous les emplacements d'un corail pour former une <b>couronne complète</b> : ${fl(0, '+1 Mult', 'mlt')}. Une pastille pâle signale qu'il ne manque plus qu'une créature.`,
     focus: ['.crowns.tl .crown .bv'] },
   { id: 'harmony', title: 'Harmonie et Mosaïque', after: 'crown', target: '.crowns.tl .crown:not(.hint)', when: placing,
-    text: `Une couronne d'une seule famille forme une 🎯 <b>Harmonie</b> : Mult ×2. Toutes de familles différentes, une 🌈 <b>Mosaïque</b> : Mult ×1,5. La famille est l'icône en haut à gauche de chaque carte.` },
+    text: `Une couronne d'une seule famille forme une 🎯 <b>Harmonie</b> : Mult ×2. Toutes de familles différentes, une 🌈 <b>Mosaïque</b> : Mult ×1,5. La famille est la petite icône dans un coin de chaque carte.` },
   { id: 'bridge', title: 'Les ponts 🔗', target: '.bridge.half, .bridge.on', when: placing,
     text: `Le Flanc ➡ d'un corail et le Flanc ⬅ du suivant sont <b>voisins</b>. Posez une créature de chaque côté : le pont s'illumine et les effets de voisinage passent d'un corail à l'autre.` },
   { id: 'rising', title: 'La marée montante 🌊', target: '.coral.surged', when: (r) => placing(r) && r.dive.tide >= 2,
@@ -1583,17 +1568,8 @@ const handlers = {
   },
   leave: () => E.backToMap(S.run),
 
-  variante: (el) => {
-    const v = Object.keys(VARIANTES);
-    varianteVoulue = v[(v.indexOf(varianteVoulue) + +el.dataset.i + v.length) % v.length];
-    const url = new URL(location.href);
-    url.searchParams.set('variant', varianteVoulue);
-    history.replaceState(null, '', url);
-  },
-  lire: (el) => { carteLue = +el.dataset.id; },
   hand: (el) => {
     const id = +el.dataset.id;
-    carteLue = id;
     if (S.ui.remous) {
       const a = S.ui.rsel;
       S.ui.rsel = a.includes(id) ? a.filter((x) => x !== id) : [...a, id];
@@ -1667,7 +1643,8 @@ function startDrag() {
 function handDropIndex(x, y) {
   const row = app.querySelector('.hand-row');
   const cards = [...row.querySelectorAll(':scope > .card')].filter((c) => c !== drag.el).map((c) => c.getBoundingClientRect());
-  if (['C', 'D'].includes(varianteMain()) && cards.length) {
+  // Sur téléphone, la main est une liste sur deux colonnes : la ligne compte aussi.
+  if (cards.length && getComputedStyle(row).display === 'grid') {
     const index = cards.filter((c) => c.bottom < y || (c.top <= y && c.left + c.width / 2 < x)).length;
     const c = cards[Math.min(index, cards.length - 1)];
     return { index, markX: index < cards.length ? c.left - 3 : c.right + 3, top: c.top, height: c.height };
