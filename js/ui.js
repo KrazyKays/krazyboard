@@ -8,9 +8,11 @@ import {
 import * as E from './engine.js';
 import { RETARD_SCORE, deroule, partition, totalA } from './maree.js';
 import { VOLUMES, jouer, reglerVolume } from './son.js';
+import { bulles } from './effets.js';
 import { VERSION } from './version.js';
 
 const app = document.getElementById('app');
+const fond = document.getElementById('fond');
 const SAVE_KEY = 'krazy-sea-run-v3';
 const TUTO_SAVE_KEY = 'krazy-sea-tuto-run-v1'; // l'expédition du tutoriel n'écrase jamais la vraie
 const DAILY_SAVE_KEY = 'krazy-sea-daily-run-v1'; // la plongée du jour non plus
@@ -320,8 +322,7 @@ function renderMap() {
       <text x="${X(n.lane)}" y="${Y(n.row) + 1}" font-size="${n.type === 'boss' ? 26 : 19}">${n.done && !cur ? '✓' : T.icon}</text></g>`;
   }));
   const boss = r.map.rows[r.map.rows.length - 1][1];
-  const zoneBg = ZONES[r.zone].bg;
-  app.innerHTML = `<div class="screen map-screen" style="--z1:${zoneBg[0]};--z2:${zoneBg[1]}">${topbar()}
+  app.innerHTML = `<div class="screen map-screen">${topbar()}
     <div class="map-wrap">
       <div class="map-col">
         <svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte de la zone">${lines}${nodes}</svg>
@@ -480,8 +481,7 @@ function renderDive() {
   const handSec = `<section class="hand"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
     <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div></section>`;
 
-  const zoneBg = ZONES[r.zone].bg;
-  app.innerHTML = `<div class="screen dive-screen ${plan ? 'playing' : ''}" style="--z1:${zoneBg[0]};--z2:${zoneBg[1]}">${topbar()}${hud}${reef}<section class="actionbar">${bar}</section>${handSec}</div>`;
+  app.innerHTML = `<div class="screen dive-screen ${plan ? 'playing' : ''}">${topbar()}${hud}${reef}<section class="actionbar">${bar}</section>${handSec}</div>`;
 }
 
 // ── Récompense ──────────────────────────────────────────────
@@ -1381,6 +1381,9 @@ function render() {
   tideRaf = 0;
   const r = S.run;
   if (S.tuto && r) advanceTuto();
+  const zone = S.screen !== 'title' && r ? r.zone : 0;
+  fond.dataset.zone = zone;
+  fond.style.cssText = `--z1:${ZONES[zone].bg[0]};--z2:${ZONES[zone].bg[1]}`;
   if (S.screen === 'title' || !r) renderTitle();
   else ({ draft: renderDraft, map: renderMap, dive: renderDive, reward: renderReward, shop: renderShop, event: renderEvent, rest: renderRest, end: renderEnd })[r.phase]();
   const m = modalHTML();
@@ -1389,7 +1392,7 @@ function render() {
   else if (S.tuto) renderTuto();
   else renderTip();
   // Marée terminée, passée ou sans animation : l'objectif vient d'être dévoilé.
-  if (S.reveal && !S.anim) { S.reveal = false; if (r?.dive?.ended === 'win') jouer('victoire'); }
+  if (S.reveal && !S.anim) { S.reveal = false; if (r?.dive?.ended === 'win') { jouer('victoire'); bulles(app.querySelector('.h-c'), 24); } }
   S.anim = false;
   trackSeen();
   save();
@@ -1421,6 +1424,11 @@ function playTide() {
     tideRaf = requestAnimationFrame(step);
   };
   step(t0);
+}
+
+function fetePose(ci, s) {
+  jouer('pose');
+  bulles(app.querySelectorAll('.coral')[ci]?.querySelector(`.slot.s-${s}`), 7);
 }
 
 // ── Suivi méta ──────────────────────────────────────────────
@@ -1564,7 +1572,7 @@ const handlers = {
   place: (el) => {
     if (!tutoAllows(+el.dataset.ci, el.dataset.s)) return;
     const notes = E.place(S.run, S.ui.sel, +el.dataset.ci, el.dataset.s);
-    if (notes) jouer('pose');
+    if (notes) fetePose(+el.dataset.ci, el.dataset.s);
     S.run.toast = notes && notes.length ? notes.join(' · ') : null;
     S.ui.sel = null;
   },
@@ -1680,7 +1688,7 @@ function commitDrop(d) {
     if (occupant && d.from) E.place(r, occupant, d.from.ci, d.from.s);
     else if (occupant) E.moveInHand(r, occupant, handPos);
     const notes = E.place(r, d.id, d.drop.ci, d.drop.s);
-    if (notes) jouer('pose');
+    if (notes) fetePose(d.drop.ci, d.drop.s);
     r.toast = notes && notes.length ? notes.join(' · ') : null;
   } else {
     E.moveInHand(r, d.id, d.drop.index);

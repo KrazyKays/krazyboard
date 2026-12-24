@@ -16,7 +16,7 @@ Roguelike solo de construction de banc (deck), au tour par tour, dans le navigat
 51 créatures, 11 coraux, 19 artefacts, 7 mutations, 6 écosystèmes, 7 conditions, 12 épaves, 4 plongeurs, 3 zones.
 
 ## 4. Présentation actuelle
-- Interface en DOM, cartes illustrées par des emojis, logo en pixel art, fonds bleus qui s'assombrissent par zone.
+- Interface en DOM, cartes illustrées par des emojis, logo en pixel art, fond animé propre à chaque zone (rayons et bulles, puis neige marine et lueurs dans les Abysses).
 - Aucun son.
 - Tutoriel de 9 étapes, puis 23 Découvertes affichées au fil du jeu.
 - Tactile, souris (clic ou glisser-déposer) et clavier.
@@ -44,7 +44,7 @@ Dans cet ordre. Hors de cette liste, seuls les bugs passent avant la 1.0.
   - [x] Profondeur 3 « Territoires » et Profondeur 4 « Eaux polluées », choisies par le propriétaire.
 - [x] **3. Marée** : les coraux marquent l'un après l'autre (2-3 s), avec un effet qui monte jusqu'au total. « Rapide » et « Instantanée » restent.
 - [x] **4. Son** : pose, score, combo, victoire ; les notes montent pendant le combo. Activé par défaut, volume et coupure dans les Options.
-- [ ] **5. Habillage** : cadres, fonds et effets.
+- [x] **5. Habillage** : cadres, fonds et effets.
 
 ## 8. À mesurer
 - La durée réelle d'une expédition : jamais mesurée.
