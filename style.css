@@ -579,60 +579,45 @@ body.dragging .card[data-action]:hover { transform: none; }
 .seg button:hover { background: rgba(255,255,255,.12); }
 .seg button[aria-checked="true"] { background: var(--accent); color: #022; font-weight: 600; }
 
-/* PROTOTYPE jetable (?variant=A|B|C|D) : dispositions de la main sur téléphone. À retirer après le verdict. */
-.proto-barre { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 6px 12px calc(6px + var(--safe-bottom)); background: #3b2a05; border-top: 2px solid var(--accent2); font-size: .9rem; }
-.dive-screen:has(.proto-barre) { padding-bottom: 60px; }
-/* B : toute la main sur une ligne, l'effet de la carte touchée dessous */
-.proto-B .hand-row { min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 76px)); gap: 4px; }
-.proto-B .hand-row > .card, .proto-C .hand-row > .card { width: auto; margin: 0; transform: none; }
-.proto-B .hand-row > .card { height: 88px; padding: 0 1px; border-width: 2px; border-radius: 9px; font-size: 13px; }
-.proto-B .hand-row > .card.sel, .proto-C .hand-row > .card.sel { transform: none; box-shadow: 0 0 0 3px var(--accent2); }
-.proto-B .hand-row :is(.c-tx, .c-tags, .c-type) { display: none; }
-/* Mutation et bonus de Mult passent sur l'illustration : l'Éclat garde sa place */
-.proto-B .hand-row .c-fam { font-size: 11px; }
-.proto-B .hand-row :is(.c-mut, .c-pts.mult) { position: absolute; top: 20px; z-index: 1; font-size: 10px; }
-.proto-B .hand-row .c-mut { left: 1px; } .proto-B .hand-row .c-pts.mult { right: 1px; }
-.proto-B .hand-row .c-top { margin: 0 -1px; padding: 0 2px; }
-.proto-B .hand-row .c-em { margin: 0 -1px 2px; }
-.proto-B .hand-row .c-nm { align-self: stretch; font-size: 9.5px; margin: 0; overflow-wrap: anywhere; hyphens: auto; }
-.proto-detail { margin-top: 6px; height: 92px; display: grid; align-items: center; text-align: center; }
-/* C : une liste sur deux colonnes, tous les effets lisibles sans rien toucher */
-.proto-C .hand-row { min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; align-items: stretch; }
-.proto-detail > .card, .proto-C .hand-row > .card { width: 100%; height: auto; display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 7px; justify-items: start;
-  align-items: start; text-align: left; padding: 0 5px 4px 0; border-width: 2px; border-radius: 9px; font-size: 14px; }
-.proto-C .hand-row > .card { min-height: 66px; touch-action: pan-y; }
-.proto-detail > .card { height: 100%; font-size: 17px; }
-:is(.proto-detail, .proto-C .hand-row) > .card .c-top { grid-area: 1 / 1 / 3 / 2; align-self: stretch; width: 44px; margin: 0; padding: 2px 0 3px; flex-direction: column; justify-content: flex-end; }
-:is(.proto-detail, .proto-C .hand-row) > .card .c-em { grid-area: 1 / 1 / 3 / 2; align-self: start; width: 44px; margin: 0; font-size: 24px; line-height: 30px; text-align: center; z-index: 1; }
-:is(.proto-detail, .proto-C .hand-row) > .card :is(.c-type, .c-tags) { display: none; }
-:is(.proto-detail, .proto-C .hand-row) > .card .c-nums { display: flex; flex-direction: column; align-items: center; gap: 1px; margin: 0; }
-:is(.proto-detail, .proto-C .hand-row) > .card .c-fam { position: absolute; top: 3px; right: 5px; }
-:is(.proto-detail, .proto-C .hand-row) > .card .c-nm { grid-area: 1 / 2; margin: 4px 18px 1px 0; }
-:is(.proto-detail, .proto-C .hand-row) > .card .c-tx { grid-area: 2 / 2; }
-/* D : C avec le récif et les boutons toujours à l'écran ; seule la liste défile. On glisse une carte par son illustration, on défile par son texte. */
-.dive-screen:has(.proto-D) { height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom)); min-height: 560px; gap: 4px; }
-.dive-screen:has(.proto-D) { padding-bottom: 48px; }
-.proto-D ~ .proto-barre { padding: 1px 12px calc(1px + var(--safe-bottom)); }
-/* Deux lignes de coraux : les cases rétrécissent un peu sur un écran court, pour que tout tienne sans défiler la page */
-.dive-screen:has(.proto-D):has(.reef-row.two) { min-height: 634px; }
-.dive-screen:has(.proto-D) .reef-row.two > * { --cell: min(clamp(38px, calc(9.3dvh - 24px), 46px), calc((100cqw / var(--cols) - 40px) / 3)); }
-@media (max-height: 740px) { .dive-screen:has(.proto-D) .reef-row.two .core .em { display: none; } }
-@media (max-width: 380px) { .dive-screen:has(.proto-D) .actionbar .btn { font-size: .85rem; } }
-.proto-D .zone-label:not(:has(.peek)) { display: none; }
-.dive-screen:has(.proto-D) .topbar { flex-wrap: nowrap; gap: 4px; padding: 2px 6px; }
-.dive-screen:has(.proto-D) .topbar .btn { padding: 2px 6px; white-space: nowrap; }
-.dive-screen:has(.proto-D) :is(.tb-l, .arts) { display: none; }
-.dive-screen:has(.proto-D) .hud { padding-top: 3px; padding-bottom: 3px; gap: 2px 12px; }
-.dive-screen:has(.proto-D) .h-c { display: grid; align-items: center; }
-.dive-screen:has(.proto-D) .h-c > * { grid-area: 1 / 1; margin: 0; }
-.dive-screen:has(.proto-D) .h-c .bar { height: 22px; }
-.dive-screen:has(.proto-D) .h-c .sc { position: relative; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
-.dive-screen:has(.proto-D) .reef { padding: 2px 0; }
-.dive-screen:has(.proto-D) .actionbar { padding-top: 3px; padding-bottom: 3px; }
-.dive-screen:has(.proto-D) .actionbar .btn:not(.big) { padding: 4px 8px; }
-.dive-screen:has(.proto-D) .actionbar .big { flex: 1 0 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
-.proto-D { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-.proto-D .hand-row { flex: 1; overflow-y: auto; overscroll-behavior: contain; align-content: start; grid-auto-rows: max-content; padding: 3px; margin: 0 -3px; container-type: normal; }
-.dive-screen:not(:has(.reef-row.two)) .proto-D .hand-row > .card { font-size: 15.5px; }
-.proto-D .hand-row > .card :is(.c-top, .c-em) { touch-action: none; }
+/* Téléphone en portrait : le récif et les boutons restent à l'écran, seule la main défile, en liste sur deux colonnes.
+   On fait défiler par le texte d'une carte, on la glisse par son illustration. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .dive-screen { height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom)); min-height: 500px; gap: 4px; }
+  .dive-screen .topbar { flex-wrap: nowrap; gap: 4px; padding: 2px 6px; }
+  .dive-screen .topbar .btn { padding: 2px 5px; white-space: nowrap; flex-shrink: 0; }
+  .dive-screen .tb-c { font-size: .85rem; white-space: nowrap; } .dive-screen .o2.serre { letter-spacing: -5px; margin-right: 5px; }
+  .dive-screen :is(.tb-l, .arts, .consigne, .proj-btn) { display: none; }
+  .dive-screen .hud { padding-top: 3px; padding-bottom: 3px; gap: 2px 12px; }
+  .dive-screen .h-c { display: grid; align-items: center; }
+  .dive-screen .h-c > * { grid-area: 1 / 1; margin: 0; }
+  .dive-screen .h-c .bar { height: 22px; }
+  .dive-screen .h-c .sc { position: relative; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+  .dive-screen .reef { padding: 2px 0; }
+  /* Deux lignes de coraux sur un écran très court : la page défile un peu plutôt que d'écraser la main. */
+  .dive-screen:has(.reef-row.two) { min-height: 620px; }
+  .dive-screen .actionbar { padding-top: 3px; padding-bottom: 3px; }
+  .dive-screen .msg:has(.consigne) { flex: 1 1 0; }
+  .dive-screen .msg:has(> .consigne:first-child):not(:has(.badge)) { display: none; }
+  .dive-screen .actionbar .btn:not(.big) { padding: 4px 8px; }
+  .dive-screen .actionbar .big { flex: 1 0 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+  .hand { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .hand .zone-label:not(:has(.peek)) { display: none; }
+  .hand .hand-row { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin: 0 -3px; container-type: normal;
+    display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 5px; align-content: start; align-items: stretch; }
+  .hand .hand-row > .card { width: 100%; height: auto; min-height: 66px; margin: 0; transform: none; touch-action: pan-y;
+    display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 7px; justify-items: start; align-items: start;
+    text-align: left; padding: 0 5px 4px 0; border-width: 2px; border-radius: 9px; font-size: 14px; }
+  .dive-screen:not(:has(.reef-row.two)) .hand-row > .card { font-size: 15.5px; }
+  .hand .hand-row > .card.sel { box-shadow: 0 0 0 3px var(--accent2); }
+  .hand .hand-row > .card :is(.c-top, .c-em) { touch-action: none; }
+  .hand .hand-row .c-top { grid-area: 1 / 1 / 3 / 2; align-self: stretch; width: 44px; margin: 0; padding: 32px 0 3px; flex-direction: column; justify-content: flex-end; }
+  .hand .hand-row .c-em { grid-area: 1 / 1 / 3 / 2; align-self: start; width: 44px; margin: 0; font-size: 24px; line-height: 30px; text-align: center; z-index: 1; }
+  .hand .hand-row :is(.c-type, .c-tags) { display: none; }
+  .hand .hand-row .c-nums { display: flex; flex-direction: column; align-items: center; gap: 1px; margin: 0; }
+  .hand .hand-row .c-fam { position: absolute; top: 3px; right: 5px; }
+  .hand .hand-row .c-nm { grid-area: 1 / 2; margin: 4px 18px 1px 0; }
+  .hand .hand-row .c-tx { grid-area: 2 / 2; }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .dive-screen .actionbar .btn { font-size: .85rem; }
+}

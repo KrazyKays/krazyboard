@@ -25,7 +25,7 @@ Roguelike solo de construction de banc (deck), au tour par tour, dans le navigat
 - **Public** : amateurs de roguelikes à cartes. Le tutoriel accueille les curieux.
 - **Émotion principale** : l'explosion d'un combo. L'optimisation posée et la tension de la survie la servent.
 - **Format** : 30 à 45 min pour une expédition menée au bout, jouable en plusieurs fois.
-- **Téléphone** : le portrait est la référence ; le paysage reste utilisable.
+- **Téléphone** : le portrait est la référence ; le paysage reste utilisable. En plongée, le récif et les boutons restent à l'écran ; seule la main défile, en liste sur deux colonnes où tous les effets se lisent.
 - **Difficulté** : environ 1 victoire sur 3 pour un habitué du genre, sans Profondeur.
 - **Ambition** : un jeu à terminer, avec une 1.0 définie (§7). Une diffusion large reste possible ensuite.
 

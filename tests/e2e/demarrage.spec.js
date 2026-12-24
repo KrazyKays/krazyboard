@@ -357,3 +357,40 @@ test('grand écran : récif et textes grandissent, sans rien pousser hors de la 
   expect(mesures.basDeLaMain).toBeLessThanOrEqual(1080);
   expect(mesures.droite).toBeLessThanOrEqual(1920);
 });
+
+test('téléphone : le récif reste en place, seule la main défile et garde sa position', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'desktop', 'réservé au téléphone');
+  await page.goto('./?debug');
+  await page.locator('[data-action=newrun]').click();
+  await page.locator('[data-action=tipsoff]').click();
+  await page.evaluate(() => {
+    const { S, E } = window;
+    const run = E.newRun({
+      seed: 1,
+      kit: { corals: ['table', 'cerveau', 'anemone', 'bulle'], bag: Array(9).fill('orque') },
+    });
+    const noeud = E.availableNodes(run)[0];
+    E.enterNode(run, noeud.row, noeud.lane);
+    run.dive.hand = run.bag.map((c) => c.id);
+    run.dive.draw = [];
+    S.run = run;
+    window.render();
+    document.querySelector('.hand-row').scrollTop = 120;
+  });
+  const etat = () =>
+    page.evaluate(() => ({
+      page: document.documentElement.scrollHeight - innerHeight,
+      main: document.querySelector('.hand-row').scrollTop,
+      basDeLaMain: document.querySelector('.hand').getBoundingClientRect().bottom - innerHeight,
+    }));
+  expect(await etat()).toMatchObject({ page: 0, main: 120 });
+  // Pas de tap() : Playwright ferait lui-même défiler la liste avant d'appuyer.
+  await page.locator('.hand .card').nth(4).dispatchEvent('click');
+  await expect(page.locator('.hand .card.sel')).toHaveCount(1);
+  await capture(page, testInfo, 'main-telephone');
+  const apres = await etat();
+  expect(apres.main).toBe(120);
+  expect(apres.basDeLaMain).toBeLessThanOrEqual(0);
+  await page.locator('.slot.target').first().tap();
+  await expect(page.locator('.hand .card')).toHaveCount(8);
+});
