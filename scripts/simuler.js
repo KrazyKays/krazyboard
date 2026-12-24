@@ -6,7 +6,7 @@
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import * as E from '../js/engine.js';
-import { CONDITIONS, CORALS, CREATURES, DIVERS, SLOTS } from '../js/data.js';
+import { BASE, CONDITIONS, CORALS, CREATURES, DIVERS, SLOTS } from '../js/data.js';
 
 const copie = (o) => JSON.parse(JSON.stringify(o));
 
@@ -239,6 +239,11 @@ function resoudre(run, opts) {
 function comptoir(run, opts) {
   const s = run.shop;
   if (run.oxygen < Math.min(3, run.oxygenMax)) E.shopHeal(run);
+  for (const c of run.bag.filter((x) => CREATURES[x.t].parasite)) {
+    if (run.pearls < run.removeCost || run.bag.length <= BASE.minBag) break;
+    run.pending = { purpose: 'remove', cost: run.removeCost, then: null };
+    E.applyPick(run, c.id);
+  }
   const a = meilleurArtefact(
     run,
     s.ar.filter(Boolean).map((x) => x.a),

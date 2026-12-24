@@ -54,11 +54,11 @@ export function newRun({ diverId = 'exploratrice', depth = 0, seed, daily = fals
     removeCost: 5, bosses: 0, dives: 0, log: [], toast: null,
     dive: null, reward: null, shop: null, event: null, pending: null, end: null, draft: null,
   };
-  if (depth >= 3) run.oxygenMax -= 1;
   if (has(run, 'bouteille')) run.oxygenMax += 1;
   run.oxygen = run.oxygenMax;
   for (const t of kit ? kit.corals : rollCorals(run)) addCoral(run, t);
   for (const t of kit ? kit.bag : rollBag(run)) addCreature(run, t);
+  pollute(run);
   run.map = genMap(run);
   if (!kit) { run.phase = 'draft'; run.draft = { picks: [], options: [] }; run.draft.options = draftOptions(run); }
   return run;
@@ -264,7 +264,8 @@ export function addArtifact(run, a) {
   run.artifacts.push(a);
   if (a === 'bouteille') { run.oxygenMax += 1; run.oxygen = Math.min(run.oxygenMax, run.oxygen + 1); }
 }
-export const price = (run, p) => (run.depth >= 4 ? Math.ceil(p * 1.25) : p);
+// Profondeur 4 : un Sac plastique rejoint le banc au départ, puis à chaque nouvelle zone.
+const pollute = (run) => { if (run.depth >= 4) addCreature(run, 'plastique'); };
 
 // ── Carte de la zone ────────────────────────────────────────
 // 5 rangées de 2 ou 3 nœuds, la nurserie où tout converge, puis le gardien.
@@ -374,7 +375,8 @@ export function backToMap(run) {
     run.zone++;
     run.pos = null;
     run.map = genMap(run);
-    run.toast = `Vous descendez vers ${ZONES[run.zone].name}…`;
+    pollute(run);
+    run.toast = `Vous descendez vers ${ZONES[run.zone].name}…${run.depth >= 4 ? ' Un Sac plastique rejoint votre banc.' : ''}`;
   }
   run.phase = 'map';
 }
@@ -600,7 +602,12 @@ export function scoreTide(run) {
     full: (ci) => { const o = openSlots(run, ci); return o.length > 0 && o.every((s) => at[`${ci}:${s}`]); },
   };
 
-  for (const x of xs) x.def.pre?.(x, B);
+  // Profondeur 3 (Territoires) : par corail, seule la plus forte de chaque espèce marque, la première du récif à égalité.
+  // Parasites exclus : en poser deux ne doit pas annuler le malus de l'un.
+  const chased = new Set(run.depth >= 3 ? xs.filter((x, i) => !x.def.parasite
+    && xs.some((y, j) => y.ci === x.ci && y.t === x.t && (y.base > x.base || (y.base === x.base && j < i)))) : []);
+  for (const x of chased) x.silenced = true;
+  for (const x of xs) if (!chased.has(x)) x.def.pre?.(x, B);
   for (const x of xs) {
     if (x.silenced || x.def.copy) continue;
     const k = CORALS[x.coral.t];
@@ -908,10 +915,10 @@ export function rewardChoose(run, value) {
 
 // ── Comptoir ────────────────────────────────────────────────
 export function makeShop(run) {
-  const cr = creatureOffers(run, 3).map((t) => ({ t, price: price(run, RARITY[CREATURES[t].rar].price) }));
-  const ar = artifactOffers(run, 2).map((a) => ({ a, price: price(run, ARTIFACTS[a].price) }));
-  const co = coralOffers(run, 1).map((t) => ({ t, price: price(run, 14) }));
-  const mu = mutationOffers(run, 1).map((m) => ({ m, price: price(run, 8) }));
+  const cr = creatureOffers(run, 3).map((t) => ({ t, price: RARITY[CREATURES[t].rar].price }));
+  const ar = artifactOffers(run, 2).map((a) => ({ a, price: ARTIFACTS[a].price }));
+  const co = coralOffers(run, 1).map((t) => ({ t, price: 14 }));
+  const mu = mutationOffers(run, 1).map((m) => ({ m, price: 8 }));
   return { cr, ar, co, mu, reroll: 2 };
 }
 export function shopBuy(run, kind, i) {
@@ -939,7 +946,7 @@ export function shopReroll(run) {
   s.reroll++;
   return true;
 }
-export const healCost = (run) => price(run, 6);
+export const healCost = () => 6;
 export function shopHeal(run) {
   if (run.pearls < healCost(run) || run.oxygen >= run.oxygenMax) return false;
   run.pearls -= healCost(run);
@@ -1052,7 +1059,7 @@ export function applyPick(run, id) {
 
 // ── Nurserie ────────────────────────────────────────────────
 // Un choix gratuit, puis un second qu'on peut acheter avant de repartir.
-export const restCost = (run) => price(run, BASE.restSecond[run.zone]);
+export const restCost = (run) => BASE.restSecond[run.zone];
 export function restChoose(run, what) {
   const st = (run.rest ||= { used: 0 });
   if (st.used >= 2 || (st.used === 1 && run.pearls < restCost(run))) return false;
@@ -1087,7 +1094,7 @@ export function restLeave(run) {
 }
 
 // ── Comptoir : fortifier un corail, de plus en plus cher ──
-export const fortifyCost = (run) => price(run, BASE.shopFortify + BASE.shopFortifyStep * (run.fortBought || 0));
+export const fortifyCost = (run) => BASE.shopFortify + BASE.shopFortifyStep * (run.fortBought || 0);
 export function shopFortify(run) {
   if (run.phase !== 'shop' || run.pearls < fortifyCost(run)) return false;
   run.pending = { purpose: 'fortify', cost: fortifyCost(run), then: null, cancel: true };
