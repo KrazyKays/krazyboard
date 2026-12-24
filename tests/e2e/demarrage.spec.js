@@ -134,10 +134,12 @@ test('la marée fait monter le total corail par corail, puis dévoile l’issue'
   const bouton = page.locator('[data-action=next]');
   await expect(bouton).toHaveText('Passer ⏩');
   await expect(page.locator('.wave')).toHaveCount(2);
+  await expect(page.locator('.fill.ok')).toHaveCount(0);
   await page.waitForTimeout(900);
   await capture(page, testInfo, 'maree');
   await expect(bouton).toContainText('Objectif atteint', { timeout: 5000 });
   await expect(page.locator('.wave')).toHaveCount(0);
+  await expect(page.locator('.fill.ok')).toHaveCount(1);
   const total = await page.evaluate(() => window.S.run.dive.last.total);
   expect((await page.locator('.tide-total').textContent()).replace(/\D/g, '')).toBe(String(total));
 });

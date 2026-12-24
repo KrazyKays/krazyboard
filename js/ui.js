@@ -367,7 +367,7 @@ function renderDive() {
     <div class="h-l"><div class="dname">${title} <span class="muted">· rangée ${node.row + 1}</span></div>
       <div class="conds ${chips > 3 ? 'dense' : ''}">${d.cond.map(condChip).join('')}${territory}${ecoChips(r, true) || (d.cond.length || territory ? '' : '<span class="muted">Aucune condition</span>')}</div></div>
     <div class="h-c">
-      <div class="bar"><div class="fill ${d.score >= d.target ? 'ok' : ''}" style="width:${pct}%"></div><div class="ghost" style="left:${pct}%;width:${proj}%"></div></div>
+      <div class="bar"><div class="fill ${d.score >= d.target && !plan ? 'ok' : ''}" style="width:${pct}%"></div><div class="ghost" style="left:${pct}%;width:${proj}%"></div></div>
       <div class="sc"><b>${fmt(d.score)}</b> / ${fmt(d.target)}${placing && info.total ? ` <span class="proj">+${fmt(info.total)}</span>` : ''}</div>
     </div>
     <div class="h-r"><div class="tides" data-tip="Marées : nombre de fois où votre récif marque">${tides}</div>
