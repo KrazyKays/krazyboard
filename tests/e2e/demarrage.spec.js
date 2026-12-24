@@ -326,3 +326,34 @@ test('cartes : les noms du Bestiaire et les textes des créatures tiennent en en
   }, especes);
   expect(textesCoupes).toEqual([]);
 });
+
+test('grand écran : récif et textes grandissent, sans rien pousser hors de la fenêtre', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'réservé à l’ordinateur');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('./?debug');
+  await page.locator('[data-action=newrun]').click();
+  await page.locator('[data-action=tipsoff]').click();
+  const mesures = await page.evaluate(() => {
+    const { S, E } = window;
+    const run = E.newRun({
+      seed: 1,
+      kit: { corals: ['table', 'cerveau', 'anemone', 'bulle'], bag: Array(8).fill('orque') },
+    });
+    const noeud = E.availableNodes(run)[0];
+    E.enterNode(run, noeud.row, noeud.lane);
+    S.run = run;
+    window.render();
+    const rect = (q) => document.querySelector(q).getBoundingClientRect();
+    return {
+      case: rect('.slot').width,
+      texte: parseFloat(getComputedStyle(document.querySelector('.hand .c-tx')).fontSize),
+      basDeLaMain: rect('.hand .card').bottom,
+      droite: Math.max(...[...document.querySelectorAll('.slot, .btn')].map((e) => e.getBoundingClientRect().right)),
+    };
+  });
+  await capture(page, testInfo, 'grand-ecran');
+  expect(mesures.case).toBeGreaterThan(130);
+  expect(mesures.texte).toBeGreaterThan(16);
+  expect(mesures.basDeLaMain).toBeLessThanOrEqual(1080);
+  expect(mesures.droite).toBeLessThanOrEqual(1920);
+});

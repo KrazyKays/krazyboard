@@ -677,20 +677,23 @@ const RULES = `
   Le bandeau en haut d’une carte indique son type : 🐾 créature, 🪸 corail, 🏺 artefact ou 🧬 mutation.
   Glissez-déposez les créatures pour les poser, les déplacer ou les échanger sur le récif, les reprendre en main ou choisir l’ordre de votre main.</p>`;
 
+// Taille d'un rem par rapport à 16px : il grandit sur les grands écrans (style.css).
+const echelle = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+
 // Grille calculée pour que toutes les cartes tiennent dans la fenêtre. Sur téléphone, elle défile :
 // on limite les colonnes pour que les noms restent lisibles.
 const COLL_MIN = 81; // écart compris
 function collGrid(n, reserved) {
-  const w = Math.min(1276, innerWidth - 76);
-  const h = Math.max(120, innerHeight - reserved);
+  const w = Math.min(1276 * echelle(), innerWidth - 76);
+  const h = Math.max(120, innerHeight - reserved * echelle());
   const cols = Math.max(1, Math.min(Math.floor(w / COLL_MIN), Math.ceil(Math.sqrt((n * w) / (h * 1.1)))));
   return `--cols:${cols};--rows:${Math.ceil(n / cols)}`;
 }
 
 // Cartes réparties en groupes titrés, avec le même nombre de colonnes partout.
 function collGroups(groups, reserved) {
-  const w = Math.min(1276, innerWidth - 76);
-  const h = Math.max(120, innerHeight - reserved - groups.length * 24);
+  const w = Math.min(1276 * echelle(), innerWidth - 76);
+  const h = Math.max(120, innerHeight - reserved * echelle() - groups.length * 24 * echelle());
   const rows = (cols, g) => Math.ceil(g.cards.length / cols);
   const maxCols = Math.max(1, Math.min(Math.floor(w / COLL_MIN), Math.max(...groups.map((g) => g.cards.length))));
   let cols = 1;
