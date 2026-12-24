@@ -15,7 +15,10 @@ import { VERSION } from './version.js';
 const VARIANTES = { A: 'éventail (actuel)', B: 'vignettes + détail', C: 'liste, tout visible', D: 'liste, récif fixe' };
 let varianteVoulue = new URLSearchParams(location.search).get('variant')?.toUpperCase();
 let carteLue = null; // variante B : la dernière carte touchée, à toute étape de la marée
-const varianteMain = () => (VARIANTES[varianteVoulue] && innerWidth <= 760 ? varianteVoulue : null);
+const varianteMain = () => {
+  if (!VARIANTES[varianteVoulue] || innerWidth > 760) return null;
+  return varianteVoulue === 'D' && innerHeight < 560 ? 'C' : varianteVoulue; // fenêtre trop basse pour un récif fixe
+};
 const barreVariante = (variante) => (variante ? `<div class="proto-barre"><button class="btn" data-action="variante" data-i="-1" aria-label="Variante précédente">◀</button>
   <span>Main ${variante} : <b>${VARIANTES[variante]}</b></span><button class="btn" data-action="variante" data-i="1" aria-label="Variante suivante">▶</button></div>` : '');
 
