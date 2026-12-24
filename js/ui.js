@@ -11,11 +11,14 @@ import { VOLUMES, jouer, reglerVolume } from './son.js';
 import { bulles } from './effets.js';
 import { VERSION } from './version.js';
 
-// PROTOTYPE jetable (?variant=A|B|C) : quelle disposition de la main sur téléphone ? À retirer après le verdict.
-const VARIANTES = { A: 'éventail (actuel)', B: 'vignettes + détail', C: 'liste, tout visible' };
+// PROTOTYPE jetable (?variant=A|B|C|D) : quelle disposition de la main sur téléphone ? À retirer après le verdict.
+const VARIANTES = { A: 'éventail (actuel)', B: 'vignettes + détail', C: 'liste, tout visible', D: 'liste, récif fixe' };
 let varianteVoulue = new URLSearchParams(location.search).get('variant')?.toUpperCase();
 let carteLue = null; // variante B : la dernière carte touchée, à toute étape de la marée
-const varianteMain = () => (VARIANTES[varianteVoulue] && innerWidth <= 760 ? varianteVoulue : null);
+const varianteMain = () => {
+  if (!VARIANTES[varianteVoulue] || innerWidth > 760) return null;
+  return varianteVoulue === 'D' && innerHeight < 560 ? 'C' : varianteVoulue; // fenêtre trop basse pour un récif fixe
+};
 const barreVariante = (variante) => (variante ? `<div class="proto-barre"><button class="btn" data-action="variante" data-i="-1" aria-label="Variante précédente">◀</button>
   <span>Main ${variante} : <b>${VARIANTES[variante]}</b></span><button class="btn" data-action="variante" data-i="1" aria-label="Variante suivante">▶</button></div>` : '');
 
@@ -453,6 +456,7 @@ function renderDive() {
   const reef = `<section class="reef">${toast()}<div class="reef-row ${innerWidth / cols < 260 || innerHeight < 640 ? 'dense' : ''} ${cols < r.corals.length ? 'two' : ''}" style="--cols:${cols};--rows:${Math.ceil(r.corals.length / cols)}">${corals}</div></section>`;
 
   // Barre d'action
+  const variante = varianteMain();
   let bar;
   if (placing) {
     const n = E.boardCount(r);
@@ -462,7 +466,9 @@ function renderDive() {
         <button class="btn ghost" data-action="remouscancel">Annuler</button>`;
     } else {
       const tip = sel ? 'Choisissez un emplacement <span class="glow">en surbrillance</span>.' : parGeste('Glissez une créature vers un emplacement autour d’un corail, ou cliquez sur l’une puis sur l’autre. Glissez-la dans la main pour la ranger.', 'Glissez une créature autour d’un corail, ou touchez l’une puis l’autre.');
-      bar = `<div class="msg">Marée <b>${d.tide}/${d.tidesMax}</b> — ${tip}${info.factors.length ? ` <span class="badge">${info.factors.join(' · ')}</span>` : ''}</div>
+      const facteurs = info.factors.length ? ` <span class="badge">${info.factors.join(' · ')}</span>` : '';
+      // Variante D : sans la consigne, les boutons tiennent sur une ligne et la place va aux cartes.
+      bar = `${variante !== 'D' ? `<div class="msg">Marée <b>${d.tide}/${d.tidesMax}</b> — ${tip}${facteurs}</div>` : facteurs && `<div class="msg">${facteurs}</div>`}
         <button class="btn ghost" data-action="surrenderask" ${S.tuto ? 'disabled' : ''} data-tip="${esc(`Remonter — Abandonner cette plongée : elle compte comme ratée (${d.type === 'boss' ? 'fin de l’expédition' : '−1 🫧'}).`)}" aria-label="Remonter">🏳️<span class="wide-only"> Remonter</span></button>
         <button class="btn" data-action="remous" ${d.remous > 0 && d.hand.length && !S.tuto ? '' : 'disabled'}>🌀 Remous (${d.remous})</button>
         <button class="btn primary big" data-action="launch" ${(n || !d.hand.length) && (!S.tuto || TUTO[S.tuto.i].launch) ? '' : 'disabled'}>Lancer<span class="wide-only"> la marée</span> 🌊 <span class="proj-btn">+${fmt(info.total)}</span></button>`;
@@ -477,7 +483,6 @@ function renderDive() {
   }
 
   // Main
-  const variante = varianteMain();
   const force = tutoForce();
   const hand = d.hand.map((id) => {
     const c = E.inst(r, id);
@@ -489,10 +494,12 @@ function renderDive() {
     ? `<div class="peek">🔦 Prochaines : ${d.draw.slice(0, 3).map((id) => `<span data-tip="${esc(CREATURES[E.inst(r, id).t].name)}">${CREATURES[E.inst(r, id).t].emoji}</span>`).join(' ')}</div>` : '';
   const lue = variante === 'B' && d.hand.includes(carteLue) ? E.inst(r, carteLue) : null;
   const detail = variante !== 'B' ? '' : `<div class="proto-detail">${lue ? creatureCard(lue) : '<span class="muted">Touchez une créature pour lire son effet.</span>'}</div>`;
-  const handSec = `<section class="hand ${variante ? `proto-${variante}` : ''}"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
+  const handSec = `<section class="hand ${variante ? `proto-${variante}` : ''} ${variante === 'D' ? 'proto-C' : ''}"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
     <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div>${detail}</section>${barreVariante(variante)}`;
 
+  const defileMain = app.querySelector('.proto-D .hand-row')?.scrollTop;
   app.innerHTML = `<div class="screen dive-screen ${plan ? 'playing' : ''}">${topbar()}${hud}${reef}<section class="actionbar">${bar}</section>${handSec}</div>`;
+  if (defileMain && variante === 'D') app.querySelector('.hand-row').scrollTop = defileMain;
 }
 
 // ── Récompense ──────────────────────────────────────────────
@@ -1660,7 +1667,7 @@ function startDrag() {
 function handDropIndex(x, y) {
   const row = app.querySelector('.hand-row');
   const cards = [...row.querySelectorAll(':scope > .card')].filter((c) => c !== drag.el).map((c) => c.getBoundingClientRect());
-  if (varianteMain() === 'C' && cards.length) {
+  if (['C', 'D'].includes(varianteMain()) && cards.length) {
     const index = cards.filter((c) => c.bottom < y || (c.top <= y && c.left + c.width / 2 < x)).length;
     const c = cards[Math.min(index, cards.length - 1)];
     return { index, markX: index < cards.length ? c.left - 3 : c.right + 3, top: c.top, height: c.height };
