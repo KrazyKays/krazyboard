@@ -42,15 +42,25 @@ test('une expédition démarre et reprend après rechargement', async ({ page },
 });
 
 test('toucher une créature proposée ne la prend pas, le bouton « Prendre » oui', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./?debug');
   await page.locator('[data-action=newrun]').click();
   await page.locator('[data-action=tipok]').click();
+  // Offre fixée : une créature à éclosion a toujours une bulle, quel que soit le tirage.
+  await page.evaluate(() => {
+    window.S.run.draft.options[0] = 'larve';
+    window.render();
+  });
   await page.locator('.offer .card').first().click();
   await expect(page.locator('.draft h2')).toContainText('choix 1/3');
   await page.keyboard.press('Tab');
-  await page.getByRole('button', { name: 'Prendre' }).first().focus();
-  await expect(page.locator('#zoom .kw, #zoom .card').first()).toBeAttached();
-  await page.getByRole('button', { name: 'Prendre' }).first().click();
+  const prendre = page.getByRole('button', { name: 'Prendre' }).first();
+  // Le premier focus peut faire défiler la page, ce qui referme la bulle : on refocalise une fois le bouton visible.
+  await expect(async () => {
+    await prendre.blur();
+    await prendre.focus();
+    await expect(page.locator('#zoom')).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 5000 });
+  await prendre.click();
   await expect(page.locator('.draft h2')).toContainText('choix 2/3');
 });
 
