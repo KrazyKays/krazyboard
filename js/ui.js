@@ -11,6 +11,13 @@ import { VOLUMES, jouer, reglerVolume } from './son.js';
 import { bulles } from './effets.js';
 import { VERSION } from './version.js';
 
+// PROTOTYPE jetable (?variant=A|B|C) : quelle disposition de la main sur téléphone ? À retirer après le verdict.
+const VARIANTES = { A: 'éventail (actuel)', B: 'vignettes + détail', C: 'liste, tout visible' };
+let variante = new URLSearchParams(location.search).get('variant')?.toUpperCase();
+if (!VARIANTES[variante] || innerWidth > 760) variante = null;
+const barreVariante = () => (variante ? `<div class="proto-barre"><button class="btn" data-action="variante" data-d="-1" aria-label="Variante précédente">◀</button>
+  <span>Main ${variante} : <b>${VARIANTES[variante]}</b></span><button class="btn" data-action="variante" data-d="1" aria-label="Variante suivante">▶</button></div>` : '');
+
 const app = document.getElementById('app');
 const fond = document.getElementById('fond');
 const SAVE_KEY = 'krazy-sea-run-v3';
@@ -478,8 +485,10 @@ function renderDive() {
   }).join('');
   const peek = E.has(r, 'lampe') && d.draw.length
     ? `<div class="peek">🔦 Prochaines : ${d.draw.slice(0, 3).map((id) => `<span data-tip="${esc(CREATURES[E.inst(r, id).t].name)}">${CREATURES[E.inst(r, id).t].emoji}</span>`).join(' ')}</div>` : '';
-  const handSec = `<section class="hand"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
-    <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div></section>`;
+  const lue = variante === 'B' && d.hand.includes(sel) ? E.inst(r, sel) : null;
+  const detail = variante !== 'B' ? '' : `<div class="proto-detail">${lue ? creatureCard(lue) : '<span class="muted">Touchez une créature pour lire son effet.</span>'}</div>`;
+  const handSec = `<section class="hand ${variante ? `proto-${variante}` : ''}"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
+    <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div>${detail}</section>${barreVariante()}`;
 
   app.innerHTML = `<div class="screen dive-screen ${plan ? 'playing' : ''}">${topbar()}${hud}${reef}<section class="actionbar">${bar}</section>${handSec}</div>`;
 }
@@ -1565,6 +1574,13 @@ const handlers = {
   },
   leave: () => E.backToMap(S.run),
 
+  variante: (el) => {
+    const v = Object.keys(VARIANTES);
+    variante = v[(v.indexOf(variante) + +el.dataset.d + v.length) % v.length];
+    const url = new URL(location.href);
+    url.searchParams.set('variant', variante);
+    history.replaceState(null, '', url);
+  },
   hand: (el) => {
     const id = +el.dataset.id;
     if (S.ui.remous) {
