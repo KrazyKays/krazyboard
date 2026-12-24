@@ -211,7 +211,7 @@ export function tutorialRun() {
     bag: ['sardine', 'sardine', 'sardine', 'crevette', 'crabe', 'meduse', 'meduse', 'poulpe', 'poulpe', 'tortue', 'loutre', 'etoile'],
   } });
   run.tutorial = true;
-  run.map = tutorialMap(run);
+  run.map = tutorialMap();
   const first = run.map.rows[0].find(Boolean);
   enterNode(run, first.row, first.lane);
   tutorialHand(run);
@@ -222,7 +222,7 @@ export function tutorialRun() {
 // Plongée imposée → épave ou comptoir → périlleuse ou plongée → nurserie → gardien,
 // qui clôt le tutoriel. Chaque étape mène aux deux suivantes : aucun choix ne prive
 // d'un type d'étape que le joueur n'aurait pas encore vu.
-function tutorialMap(run) {
+function tutorialMap() {
   const node = (row, lane, type, links, cond) => ({ row, lane, type, done: false, links, ...(cond ? { cond } : {}) });
   return { zone: 0, rows: [
     [null, node(0, 1, 'dive', [0, 2]), null],

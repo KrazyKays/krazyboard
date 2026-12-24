@@ -8,9 +8,9 @@ des profondeurs.
 
 ## Jouer
 
-- En local : `python3 -m http.server` à la racine puis ouvrir <http://localhost:8000>
+- En local : `npm run dev` puis ouvrir <http://localhost:8000/krazyboard/>
   (les modules ES ne se chargent pas en `file://`).
-- En ligne : voir « Déploiement » ci-dessous.
+- En ligne : <https://krazykays.github.io/krazyboard/>
 
 Un **tutoriel** interactif est proposé sur l'écran titre. Il se limite au cœur du jeu, sur la première marée d'une expédition au départ fixé :
 l'objectif, la main, poser une créature, les voisins, la Crevette nettoyeuse, le Mult (une Méduse fait passer l'Anémone de ×1 à ×4),
@@ -118,12 +118,18 @@ style.css         styles
 js/data.js        créatures, coraux, mutations, écosystèmes, artefacts, conditions, plongeurs, objectifs (tout l'équilibrage)
 js/engine.js      règles du jeu, carte, plongées, score, boutique, événements (sans affichage)
 js/ui.js          rendu et interactions
+js/debug.js       panneau ?debug=1 (texte du rapport dans js/rapport.js)
+js/version.js     version affichée, remplie au build
+scripts/          build et serveur local
+tests/            tests du moteur et smoke test Playwright
 ```
 
-Ajouter `?debug` à l'URL expose `S`, `E` et `render` dans la console.
+Ajouter `?debug` à l'URL expose `S`, `E` et `render` dans la console. `?debug=1` affiche en plus les FPS, les erreurs
+et un bouton « Copier le rapport ». La version (hash du commit) est en bas de l'écran titre.
+
+Méthode de travail, commandes et conventions : `AGENTS.md`. Vision et points à trancher : `docs/GDD.md`.
 
 ## Déploiement GitHub Pages
 
-Le workflow `.github/workflows/pages.yml` publie le site à chaque push sur `main`.
-Dans **Settings → Pages**, choisir **Source : GitHub Actions**.
-(Alternative : *Deploy from a branch* sur la racine de `main` fonctionne aussi, le site étant statique.)
+Le workflow `.github/workflows/deploy.yml` vérifie chaque PR (lint, tests, build, smoke test), puis revérifie et publie
+le jeu (`dist/`) à chaque push sur `main`. Réglage : **Settings → Pages → Source : GitHub Actions**.

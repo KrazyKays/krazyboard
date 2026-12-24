@@ -1,0 +1,23 @@
+{
+  "name": "krazyboard",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node scripts/serveur.js . 8000",
+    "build": "node scripts/build.js",
+    "test": "node --test tests/*.test.js",
+    "e2e": "playwright test --trace off",
+    "lint": "eslint . && prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
+  }
+}

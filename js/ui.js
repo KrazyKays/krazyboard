@@ -2,10 +2,11 @@
 //  Krazy Sea — interface
 // ─────────────────────────────────────────────────────────────
 import {
-  SLOTS, SLOT_LABEL, SLOT_ICON, FAMILIES, RARITY, CREATURES, CORALS, CROWNS, ARTIFACTS,
+  SLOT_LABEL, SLOT_ICON, FAMILIES, RARITY, CREATURES, CORALS, ARTIFACTS,
   CONDITIONS, ZONES, NODE_TYPES, DIVERS, DEPTHS, ROWS_PER_ZONE, MUTATIONS, BASE, CARD_TYPES, KEYWORDS, GLOSS_CATS,
 } from './data.js';
 import * as E from './engine.js';
+import { VERSION } from './version.js';
 
 const app = document.getElementById('app');
 const SAVE_KEY = 'krazy-sea-run-v3';
@@ -254,7 +255,7 @@ function renderTitle() {
       <button class="btn ghost" data-action="bestiary">Bestiaire ${meta.seenC.length}/${Object.keys(CREATURES).length}</button>
       <button class="btn ghost" data-action="options">⚙ Options</button>
     </div>
-    <div class="meta">Expéditions : ${meta.runs} · Victoires : ${meta.wins} · Gardiens vaincus : ${meta.bosses} · Plus profond : ${ZONES[meta.bestZone].name}</div>
+    <div class="meta">Expéditions : ${meta.runs} · Victoires : ${meta.wins} · Gardiens vaincus : ${meta.bosses} · Plus profond : ${ZONES[meta.bestZone].name} · v${VERSION}</div>
     ${notice ? `<div class="notice">${esc(notice)}</div>` : ''}
   </div>`;
 }
