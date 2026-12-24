@@ -189,4 +189,29 @@ test('sons : la marée joue des notes et la victoire, « Coupé » les arrête e
   await page.locator('[data-action=launch]').click();
   await expect(page.locator('[data-action=next]')).toContainText('Objectif atteint', { timeout: 5000 });
   expect(await page.evaluate(() => window.notes)).toBe(0);
+
+  // Effacer ses données remet le volume par défaut tout de suite.
+  await page.locator('[data-action=options]').first().click();
+  await page.locator('[data-action=wipeask]').click();
+  await page.locator('[data-action=wipeok]').click();
+  await poserMaree(page, 50);
+  await page.locator('[data-action=launch]').click();
+  await expect(page.locator('[data-action=next]')).toContainText('Objectif atteint', { timeout: 5000 });
+  expect(await page.evaluate(() => window.notes)).toBe(16);
+});
+
+test('sons : le contexte audio s’ouvre pendant le geste, avant la première note', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.ouvertures = 0;
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        window.ouvertures++;
+      }
+    };
+  });
+  await page.goto('./');
+  expect(await page.evaluate(() => window.ouvertures)).toBe(0);
+  await page.locator('[data-action=options]').click();
+  expect(await page.evaluate(() => window.ouvertures)).toBe(1);
 });

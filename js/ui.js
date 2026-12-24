@@ -77,6 +77,8 @@ function wipeLocalData() {
   try { for (const k of localKeys()) localStorage.removeItem(k); } catch { /* stockage indisponible */ }
   for (const k of Object.keys(meta)) delete meta[k];
   Object.assign(meta, newMeta());
+  applyAnimSpeed();
+  reglerVolume(meta.volume);
   S.run = null;
   S.tuto = null;
   S.screen = 'title';

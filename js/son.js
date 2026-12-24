@@ -25,6 +25,18 @@ function ouvrir() {
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 
+function essayer(action) {
+  if (!volume) return;
+  try {
+    ouvrir();
+    action?.();
+  } catch (e) {
+    console.warn('Son indisponible', e); // jamais une raison de bloquer la partie
+  }
+}
+// Safari n'ouvre le son que pendant un geste, or les notes d'une marée partent un peu après l'appui.
+for (const geste of ['pointerup', 'click']) document.addEventListener(geste, () => essayer(), true);
+
 /** Une note qui s'éteint. `vers` : fréquence d'arrivée, pour une note qui glisse ; `apres` : départ, en s. */
 function note(freq, { vers = freq, duree = 0.25, force = 0.3, forme = 'sine', apres = 0 }) {
   const debut = ctx.currentTime + apres;
@@ -69,13 +81,4 @@ const SONS = {
   },
 };
 
-/** À appeler après un geste du joueur : avant, les navigateurs refusent le son. */
-export function jouer(son, degre = 0) {
-  if (!volume) return;
-  try {
-    ouvrir();
-    SONS[son](degre);
-  } catch (e) {
-    console.warn('Son indisponible', e); // jamais une raison de bloquer la partie
-  }
-}
+export const jouer = (son, degre = 0) => essayer(() => SONS[son](degre));
