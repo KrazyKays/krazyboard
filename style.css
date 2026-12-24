@@ -15,9 +15,10 @@
 }
 /* Grand écran d'ordinateur : tout grandit avec la fenêtre (1rem = 20px en 1920×1080), au lieu de flotter dans le vide. */
 @media (min-width: 1200px) and (min-height: 800px) {
-  :root { --u: min(1vh, .6vw); font-size: clamp(16px, 1.85 * var(--u), 30px);
-    --cardH: calc(28 * var(--u)); --cardW: calc(22 * var(--u)); --cardFont: calc(2.3 * var(--u));
-    --miniH: calc(12 * var(--u)); --miniW: calc(14 * var(--u)); --cellMax: calc(15 * var(--u)); }
+  /* Jamais plus petit que les tailles de base, ni que la police choisie dans le navigateur ; --u plafonné : tout s'arrête de grandir ensemble. */
+  :root { --u: min(1vh, .6vw, 16.2px); font-size: max(100%, 1.85 * var(--u));
+    --cardH: max(clamp(168px, 28vh, 240px), 28 * var(--u)); --cardW: max(clamp(136px, 22vh, 180px), 22 * var(--u)); --cardFont: max(clamp(14px, 2.3vh, 18px), 2.3 * var(--u));
+    --miniH: max(clamp(72px, 12vh, 100px), 12 * var(--u)); --miniW: max(clamp(92px, 14vh, 120px), 14 * var(--u)); --cellMax: max(100px, 15 * var(--u)); }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
