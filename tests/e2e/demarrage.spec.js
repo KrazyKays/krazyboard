@@ -277,3 +277,43 @@ test('habillage : le fond suit la zone et une pose fait remonter des bulles, sau
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await poser()).toEqual({ zone: '2', bulles: 0 });
 });
+
+test('cartes : les noms du Bestiaire et les textes des créatures tiennent en entier', async ({ page }, testInfo) => {
+  await page.goto('./?debug');
+  const version = await page.evaluate(() => document.querySelector('script[src*="ui.js"]').src.split('?')[1]);
+  const especes = await page.evaluate(async (v) => {
+    const { CREATURES, CORALS } = await import(new URL(`js/data.js?${v}`, location.href).href);
+    const meta = JSON.parse(localStorage.getItem('krazy-sea-meta-v2')) ?? {};
+    Object.assign(meta, { seenC: Object.keys(CREATURES), seenK: Object.keys(CORALS), tipsOff: true });
+    localStorage.setItem('krazy-sea-meta-v2', JSON.stringify(meta));
+    return Object.keys(CREATURES);
+  }, version);
+  await page.reload();
+  await page.locator('[data-action=bestiary]').click();
+  await capture(page, testInfo, 'bestiaire');
+  const nomsRognes = await page.locator('.coll .card').evaluateAll((cartes) =>
+    cartes
+      .filter((c) => {
+        const nom = c.querySelector('.c-nm');
+        return nom.getBoundingClientRect().bottom > c.getBoundingClientRect().bottom || nom.scrollWidth > c.clientWidth;
+      })
+      .map((c) => c.textContent),
+  );
+  expect(nomsRognes).toEqual([]);
+  await expect(page.locator('.modal > [data-action=closemodal]')).toBeInViewport();
+  await page.locator('.modal > [data-action=closemodal]').click();
+  await page.locator('[data-action=newrun]').click();
+  const textesCoupes = await page.evaluate((liste) => {
+    const { S, E } = window;
+    return liste.filter((t) => {
+      const run = E.newRun({ seed: 1, kit: { corals: ['table'], bag: [t] } });
+      const noeud = E.availableNodes(run)[0];
+      E.enterNode(run, noeud.row, noeud.lane);
+      S.run = run;
+      window.render();
+      const carte = document.querySelector('.hand .card');
+      return carte.scrollHeight > carte.clientHeight + 1;
+    });
+  }, especes);
+  expect(textesCoupes).toEqual([]);
+});

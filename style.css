@@ -510,8 +510,9 @@ body.dragging .card[data-action]:hover { transform: none; }
   .formula { padding: 1px 6px; font-size: .78rem; }
 }
 
-/* Écran bas (téléphone en paysage) : les grilles de cartes défilent au lieu de s'écraser. */
-@media (max-height: 480px) {
+/* Téléphone : les grilles de cartes défilent au lieu de s'écraser, et leurs boutons restent en vue. */
+@media (max-width: 760px), (max-height: 480px) {
+  .modal.wide > .btn { position: sticky; bottom: 0; z-index: 2; } .modal.wide > .btn:not(.primary) { background: #16405a; }
   .modal.wide { height: auto; overflow: auto; }
   .modal.wide > * { flex: none; }
   .coll-group { flex: none; max-height: none; }
