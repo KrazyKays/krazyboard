@@ -101,6 +101,8 @@ const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 // Jour local (et non UTC) : la plongée du jour change à minuit, heure du joueur.
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const dailyLabel = (e) => (e.score >= 0 ? `${e.best} · ${fmt(e.pts || 0)} pts` : dailyRunning() ? 'en cours' : 'abandonné');
+const noHover = () => matchMedia('(hover: none)').matches;
+const parGeste = (souris, doigt) => (noHover() ? doigt : souris); // consigne selon l'appareil
 const plural = (n, s, p = s + 's') => (n > 1 ? p : s);
 const zoomTpl = (html) => `<template>${html}</template>`;
 const typeBand = (type) => `<div class="a-type">${CARD_TYPES[type].icon} ${CARD_TYPES[type].name}</div>`;
@@ -145,6 +147,7 @@ function offerCard(c, o = {}) {
   return `<div class="offer-item">${creatureCard(c, o)}<div class="hints">${hints}</div>${o.extra || ''}</div>`;
 }
 
+const takeBtn = (action, id) => `<button class="btn primary" data-action="${action}" data-id="${id}">Prendre</button>`;
 const mutationCard = (m, extra = '') => `<div class="artifact mutation" data-zoom data-gloss="m|${m}">${typeBand('mutation')}<div class="a-em">${MUTATIONS[m].emoji}</div><div class="a-nm">${MUTATIONS[m].name}</div><div class="a-tx">${MUTATIONS[m].text}</div>${extra}</div>`;
 
 // Avancement des écosystèmes : composition de votre banc par famille.
@@ -431,7 +434,7 @@ function renderDive() {
         <button class="btn primary" data-action="remousok" ${ui.rsel.length ? '' : 'disabled'}>Remuer ${ui.rsel.length || ''}</button>
         <button class="btn ghost" data-action="remouscancel">Annuler</button>`;
     } else {
-      const tip = sel ? 'Choisissez un emplacement <span class="glow">en surbrillance</span>.' : 'Glissez une créature vers un emplacement autour d’un corail, ou cliquez sur l’une puis sur l’autre. Glissez-la dans la main pour la ranger.';
+      const tip = sel ? 'Choisissez un emplacement <span class="glow">en surbrillance</span>.' : `Glissez une créature vers un emplacement autour d’un corail, ou ${parGeste('cliquez sur', 'touchez')} l’une puis ${parGeste('sur ', '')}l’autre. Glissez-la dans la main pour la ranger.`;
       bar = `<div class="msg">Marée <b>${d.tide}/${d.tidesMax}</b> — ${tip}${info.factors.length ? ` <span class="badge">${info.factors.join(' · ')}</span>` : ''}</div>
         <button class="btn ghost" data-action="surrenderask" ${S.tuto ? 'disabled' : ''} data-tip="${esc(`Remonter — Abandonner cette plongée : elle compte comme ratée (${d.type === 'boss' ? 'fin de l’expédition' : '−1 🫧'}).`)}">🏳️ Remonter</button>
         <button class="btn" data-action="remous" ${d.remous > 0 && d.hand.length && !S.tuto ? '' : 'disabled'}>🌀 Remous (${d.remous})</button>
@@ -472,14 +475,14 @@ function renderReward() {
   if (!st) {
     body = ''; // dernière étape choisie : la fenêtre de choix prend le relais
   } else if (st.kind === 'creature') {
-    body = `<h3>Une créature rejoint votre banc</h3><div class="offer">${st.options.map((t) => offerCard({ t, mut: st.muts && st.muts[t] }, { action: 'reward', id: t })).join('')}</div>
+    body = `<h3>Une créature rejoint votre banc</h3><div class="offer">${st.options.map((t) => offerCard({ t, mut: st.muts && st.muts[t] }, { extra: takeBtn('reward', t) })).join('')}</div>
       <button class="btn ghost" data-action="reward" data-id="">Passer (+3 perles)</button>`;
   } else if (st.kind === 'artifact') {
-    body = `<h3>Choisissez un artefact</h3><div class="offer">${st.options.map((a) => artifactCard(a, `<button class="btn primary" data-action="reward" data-id="${a}">Prendre</button>`)).join('')}</div>
+    body = `<h3>Choisissez un artefact</h3><div class="offer">${st.options.map((a) => artifactCard(a, takeBtn('reward', a))).join('')}</div>
       <button class="btn ghost" data-action="reward" data-id="">Passer (+4 perles)</button>`;
   } else if (st.kind === 'coral') {
     const full = E.reefFull(r);
-    body = `<h3>${full ? `Récif plein (${BASE.maxCorals} coraux) : un nouveau corail en remplacerait un` : 'Un nouveau corail pousse dans votre récif'}</h3><div class="offer">${st.options.map((t) => coralCard(t, { action: 'reward', id: t })).join('')}</div>
+    body = `<h3>${full ? `Récif plein (${BASE.maxCorals} coraux) : un nouveau corail en remplacerait un` : 'Un nouveau corail pousse dans votre récif'}</h3><div class="offer">${st.options.map((t) => `<div class="offer-item">${coralCard(t)}${takeBtn('reward', t)}</div>`).join('')}</div>
       <button class="btn ghost" data-action="reward" data-id="">${full ? 'Passer (+1 Mult à tous vos coraux)' : 'Passer (+5 perles)'}</button>`;
   } else if (st.kind === 'mutation') {
     body = `<h3>Le gardien laisse une trace : choisissez une mutation</h3><div class="offer">${st.options.map((m) => mutationCard(m, `<button class="btn primary" data-action="reward" data-id="${m}">Choisir</button>`)).join('')}</div>
@@ -508,13 +511,13 @@ function renderDraft() {
   // Le kit de départ en mini-cartes, une par espèce : ce que vous avez déjà, avant tout choix.
   const bag = Object.values(counts).map(({ c, n }) => `<div class="kit-card ${dr.picks.includes(c.t) ? 'new' : ''}">${creatureCard(c, { mini: true })}${n > 1 ? `<span class="kit-n">×${n}</span>` : ''}</div>`).join('');
   const intro = ['Regardez ce que le hasard vous donne : quelle direction prendre ?', 'Confirmez votre direction, ou préparez une autre piste.', 'Dernier choix : une pièce maîtresse pour votre récif.'][dr.picks.length];
-  const offer = (t) => offerCard({ t }, { action: 'draft', id: t });
+  const offer = (t) => offerCard({ t }, { extra: takeBtn('draft', t) });
   app.innerHTML = `<div class="screen">${topbar()}<div class="between draft">
     <h2>🎒 Préparez votre expédition · choix ${round}/${BASE.draftRounds}</h2>
     <p class="ev-tx">${intro}</p>
     <div class="draft-board">
       <div class="draft-kit">
-        <div class="kit-head"><h3>🎒 Déjà dans votre sac</h3><span class="muted">offert au départ, survolez pour lire</span></div>
+        <div class="kit-head"><h3>🎒 Déjà dans votre sac</h3><span class="muted">offert au départ, ${parGeste('survolez', 'touchez')} pour lire</span></div>
         <div class="kit-row">
           <div class="kit-group"><div class="kit-lbl">${CARD_TYPES.coral.icon} Vos coraux · ${r.corals.length}</div><div class="mini-corals">${r.corals.map((c) => coralCard(c.t, { lvl: c.lvl, mini: true })).join('')}</div></div>
           <div class="kit-group"><div class="kit-lbl">${CARD_TYPES.creature.icon} Votre banc · ${r.bag.length} créatures</div><div class="kit-bag">${bag}</div></div>
@@ -651,7 +654,7 @@ const RULES = `
   Les marées non utilisées rapportent des perles. Certaines créatures <b>grandissent</b> ou en <b>dévorent</b> d’autres, et ces changements sont permanents.
   Atteindre les Abysses débloque une <b>Profondeur</b> plus difficile.
   🌊 <b>Marée montante</b> : à partir de la deuxième marée, la mer monte sur un corail tiré au hasard, jamais le même deux fois de suite : il gagne +${BASE.risingMult} Mult par marée déjà jouée. Une plongée sans espoir ? 🏳️ <b>Remonter</b> l’abandonne (elle compte comme ratée).</p>
-  <h4>Astuces</h4><p>Survolez une carte pour lire la définition de ses mots-clés et voir les cartes qu’elle cite, comme la forme éclose d’un Œuf de requin.
+  <h4>Astuces</h4><p>${parGeste('Survolez une carte', 'Touchez une carte proposée ou une mini-carte')} pour lire la définition de ses mots-clés et voir les cartes qu’elle cite, comme la forme éclose d’un Œuf de requin.
   Le bandeau en haut d’une carte indique son type : 🐾 créature, 🪸 corail, 🏺 artefact ou 🧬 mutation.
   Glissez-déposez les créatures pour les poser, les déplacer ou les échanger sur le récif, les reprendre en main ou choisir l’ordre de votre main.</p>`;
 
@@ -763,7 +766,7 @@ function modalHTML() {
       return `<div class="offer-item">${creatureCard(c, { action: 'pick', pick: true, mini: true, sel: c === mergeBase })}${ex}</div>`;
     };
     const hint = p.purpose === 'merge'
-      ? `<p class="muted">${mergeBase ? 'Choisissez maintenant son double (cliquez de nouveau sur la première pour changer).' : 'Choisissez la première créature à fusionner.'}</p>` : '';
+      ? `<p class="muted">${mergeBase ? `Choisissez maintenant son double (${parGeste('cliquez de nouveau sur', 'touchez de nouveau')} la première pour changer).` : 'Choisissez la première créature à fusionner.'}</p>` : '';
     const sorted = [...eligible].sort(bySpecies);
     if (p.purpose === 'fortify') {
       items = r.corals.map((c) => coralCard(c.t, { action: 'pick', id: c.id, lvl: c.lvl, pick: true, mini: true })).join('');
@@ -882,7 +885,7 @@ const TUTO = [
   { title: 'Posez une créature', force: { t: 'sardine', ci: 0, s: 'N' }, focus: () => (S.ui.sel ? ['.coral-wrap:first-child .core'] : []),
     text: () => (S.ui.sel
       ? `Posez-la sur la <b>Surface ⬆</b> de l'Anémone, l'emplacement <span class="glow">en surbrillance</span>. ${fl(0, 'L\'Anémone')} donne +3 Éclat aux Poissons posés dessus.`
-      : `Cliquez sur une <b>Sardine</b>, ou faites-la glisser vers la <b>Surface ⬆</b> de l'Anémone.`) },
+      : `${parGeste('Cliquez sur', 'Touchez')} une <b>Sardine</b>, ou faites-la glisser vers la <b>Surface ⬆</b> de l'Anémone.`) },
   { title: 'Les voisins', force: { t: 'sardine', ci: 0, s: 'W' }, focus: () => (S.ui.sel ? ['.coral-wrap:first-child .slot.s-N'] : []),
     text: () => (S.ui.sel
       ? `Posez-la sur le <b>Flanc ⬅</b>, juste à côté de ${fl(0, 'la première')} : les deux Sardines se touchent.`
@@ -890,16 +893,16 @@ const TUTO = [
   { title: 'La Crevette nettoyeuse', force: { t: 'crevette', ci: 0, s: 'E' },
     text: () => (S.ui.sel
       ? `Posez-la sur le <b>Flanc ➡</b> : elle touche la Sardine de la Surface ⬆ et le Fond ⬇. Ce Flanc peut même toucher le Corail bulle voisin par un pont 🔗 : vous le découvrirez plus tard.`
-      : `La <b>Crevette nettoyeuse</b> donne +3 Éclat à chacune de ses voisines : cliquez dessus.`) },
+      : `La <b>Crevette nettoyeuse</b> donne +3 Éclat à chacune de ses voisines : ${parGeste('cliquez dessus', 'touchez-la')}.`) },
   { title: 'Le Mult', force: { t: 'meduse', ci: 0, s: 'S' }, focus: () => (S.ui.sel ? ['.coral-wrap:first-child .slot.s-E'] : ['.coral-wrap:first-child .core .mb']),
     text: () => (S.ui.sel
       ? `Posez-la sur le <b>Fond ⬇</b> : ${fl(0, 'la Crevette')} lui donne +3 Éclat, et les 4 emplacements de l'Anémone seront occupés.`
-      : `Pour l'instant, l'Anémone ${fl(0, 'multiplie par 1', 'mlt')} seulement. La <b>Méduse</b> ajoute <b>+2 Mult</b> à son corail : cliquez dessus.`) },
+      : `Pour l'instant, l'Anémone ${fl(0, 'multiplie par 1', 'mlt')} seulement. La <b>Méduse</b> ajoute <b>+2 Mult</b> à son corail : ${parGeste('cliquez dessus', 'touchez-la')}.`) },
   { target: () => '.reef-row > .coral-wrap:first-child', title: 'Éclat × Mult',
     focus: ['.coral-wrap:first-child .formula .ecl', '.coral-wrap:first-child .formula .mlt', '.coral-wrap:first-child .core .mb', '.coral-wrap:first-child .slot.s-S .bdg.mul', '.coral-wrap:first-child .crowns.tl .crown'],
     text: () => `Chaque corail marque l'${fl(0, 'Éclat', 'ecl')} de ses créatures multiplié par son ${fl(1, 'Mult', 'mlt')}. Celui de l'Anémone est passé de 1 à <b>4</b> : ${fl(2, '1 de base', 'mlt')}, ${fl(3, '+2 pour la Méduse', 'mlt')}, ${fl(4, '+1 parce que sa couronne est complète 💠', 'mlt')}. C'est en empilant le Mult que naissent les gros scores.` },
   { title: 'Lancez la marée', launch: true, target: () => '[data-action="launch"]', focus: ['.h-c .ghost', '.proj-btn'],
-    text: () => `Posez d'autres créatures si vous le voulez : plus le récif est rempli, plus la marée rapporte, et ${fl(0, 'la barre')} montre d'avance ${fl(1, 'ce qu\'elle ajoutera')}. Une erreur ? Recliquez sur une créature posée pour la reprendre. Puis cliquez sur <b>Lancer la marée</b>.`,
+    text: () => `Posez d'autres créatures si vous le voulez : plus le récif est rempli, plus la marée rapporte, et ${fl(0, 'la barre')} montre d'avance ${fl(1, 'ce qu\'elle ajoutera')}. Une erreur ? ${parGeste('Recliquez sur', 'Touchez')} une créature posée pour la reprendre. Puis ${parGeste('cliquez sur', 'touchez')} <b>Lancer la marée</b>.`,
     done: () => dive().phase === 'scored' },
   { title: 'Vous savez jouer !', final: true, target: () => '.actionbar', focus: ['.tide-total'],
     text: () => `${fl(0, 'Les points')} s'ajoutent à votre score. Les créatures posées partent à la défausse, celles restées en main sont gardées pour la marée suivante.<br>Finissez cette plongée : le reste du jeu vous sera présenté pas à pas, au moment où vous le rencontrerez 💡.` },
@@ -989,14 +992,15 @@ const handOf = (r, f) => r.dive.hand.map((id) => E.inst(r, id)).find((c) => f(CR
 const TIPS = [
   // Préparation (vraie expédition)
   { id: 'draft', title: 'Préparer son expédition', target: '.draft-board', when: (r) => r.phase === 'draft',
-    text: `En haut, ce que le hasard vous donne : 2 coraux et un banc de créatures. <b>Survolez-les</b> pour lire leurs effets. En bas, choisissez la créature qui les complète le mieux, trois fois de suite. Sous chaque offre, les avantages qu'elle apporte à votre banc.` },
+    text: `En haut, ce que le hasard vous donne : 2 coraux et un banc de créatures. <b>${parGeste('Survolez', 'Touchez')}-les</b> pour lire leurs effets. En bas, choisissez la créature qui les complète le mieux, trois fois de suite. Sous chaque offre, les avantages qu'elle apporte à votre banc.` },
   // Plongée : ce qui prolonge le cœur du jeu
   { id: 'cond', title: 'Les conditions', target: '.conds .cond', when: (r) => r.phase === 'dive' && r.dive.cond.length > 0,
-    text: `Cette plongée ajoute une règle, rappelée ici : <b>survolez-la</b>. Les plongées périlleuses et les gardiens en ont toujours.` },
+    text: `Cette plongée ajoute une règle, rappelée ici : <b>${parGeste('survolez', 'touchez')}-la</b>. Les plongées périlleuses et les gardiens en ont toujours.` },
   { id: 'aftertide', title: 'Après la marée', target: '.actionbar', when: (r) => r.phase === 'dive' && r.dive.phase === 'scored' && !r.dive.ended,
     text: `Les créatures posées partent à la défausse, celles restées en main sont gardées. À la marée suivante, vous complétez votre main depuis la pioche.` },
   { id: 'hover', title: 'Lire une carte', target: '.hand', when: (r) => placing(r) && r.dive.tide >= 2,
-    text: `<b>Survolez une carte</b> pour l'agrandir : la bulle définit ses mots-clés et montre les cartes qu'elle cite. Les pastilles et les icônes ont aussi leur bulle.` },
+    text: parGeste(`<b>Survolez une carte</b> pour l'agrandir : la bulle définit ses mots-clés et montre les cartes qu'elle cite. Les pastilles et les icônes ont aussi leur bulle.`,
+      `<b>Touchez une carte</b> de votre main : elle passe devant les autres. Touchez un corail, une pastille ou une icône pour ouvrir sa bulle.`) },
   { id: 'sed', title: 'Les Sédentaires', when: (r) => placing(r) && !!handOf(r, (d) => d.sed),
     target: (r) => `.hand [data-t="${handOf(r, (d) => d.sed).t}"]`,
     text: `Une créature <b>Sédentaire</b> reste sur le récif d'une marée à l'autre, jusqu'à la fin de la plongée : elle marque à chaque marée, mais garde son emplacement.` },
@@ -1024,7 +1028,7 @@ const TIPS = [
     },
     focus: ['.offer .offer-item .hints:has(.hint)'] },
   { id: 'map', title: 'La carte', target: '.map-col', when: (r) => r.phase === 'map',
-    text: `Votre route descend ${fl(0, 'de ces étapes')} jusqu'au ${fl(1, 'gardien 🛡️', 'mlt')}, tout en bas : la plongée la plus dure de la zone, qui en garde la sortie. Chaque étape n'ouvre que celles qui lui sont reliées. <b>Survolez une étape</b> pour savoir ce qu'elle propose.`,
+    text: `Votre route descend ${fl(0, 'de ces étapes')} jusqu'au ${fl(1, 'gardien 🛡️', 'mlt')}, tout en bas : la plongée la plus dure de la zone, qui en garde la sortie. Chaque étape n'ouvre que celles qui lui sont reliées. <b>${parGeste('Survolez', 'Touchez')} une étape</b> pour savoir ce qu'elle propose.`,
     focus: ['.map .node.av', '.map .t-boss'] },
   { id: 'guardian', title: 'Le gardien 🛡️', after: 'map', chain: true, target: '.boss-card', when: (r) => r.phase === 'map',
     text: `${fl(0, 'Le gardien', 'mlt')} est annoncé dès maintenant, avec son objectif et ${fl(1, 'sa règle')} : préparez votre récif en conséquence. Le rater coûte cher en oxygène 🫧 ; le vaincre fait pousser un nouveau corail et ouvre la zone suivante.`,
@@ -1039,11 +1043,11 @@ const TIPS = [
   { id: 'shop', title: 'Le comptoir 🛖', target: '.shop-top', when: (r) => r.phase === 'shop',
     text: `Dépensez vos perles ⚪. Pensez aussi à <b>relâcher</b> une créature : un banc plus fin pioche plus souvent ses meilleures cartes.` },
   { id: 'event', title: 'Les épaves ❓', target: '.choices', when: (r) => r.phase === 'event' && !r.event.done,
-    text: `Une rencontre et un choix. Certains se paient : <b>survolez</b> une option pour lire ce qu'elle implique.` },
+    text: `Une rencontre et un choix. Certains se paient : ${parGeste('<b>survolez</b> une option pour lire ce qu\'elle implique', 'lisez bien chaque option avant de la toucher')}.` },
   { id: 'rest', title: 'La nurserie 🍼', target: '.choices', when: (r) => r.phase === 'rest',
     text: `Un premier choix offert, selon votre récif : souffle, créature améliorée ★, corail fortifié, mutation ou fusion de deux créatures identiques. Un second se paie en perles.` },
   { id: 'mutation', title: 'Les mutations 🧬', target: '.artifact.mutation, .c-mut, .bdg.mut', when: () => true,
-    text: `Une <b>mutation</b> se pose sur une créature précise de votre banc et la modifie pour toujours. Survolez-la pour lire son effet.` },
+    text: `Une <b>mutation</b> se pose sur une créature précise de votre banc et la modifie pour toujours. ${parGeste('Survolez', 'Touchez')}-la pour lire son effet.` },
   { id: 'coral', title: 'Un nouveau corail', target: '.offer', when: (r) => stage(r, 'coral'),
     text: `Un corail de plus, c'est une couronne de plus à remplir. Votre récif en accueille <b>${BASE.maxCorals} au maximum</b> : au-delà, il faudra en retirer un.` },
   { id: 'parasite', title: 'Les parasites ☣️', target: '[data-action="bag"]', when: (r) => r.phase === 'map' && r.bag.some((c) => CREATURES[c.t].parasite),
@@ -1078,13 +1082,16 @@ function readTip(id) {
 }
 
 // Le projecteur glisse de la cible précédente à la nouvelle : l'œil suit le mouvement.
+// Marge à garder au bord de l'écran, encoche et barre d'accueil comprises.
+const edge = (side) => 8 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) || 0);
 let lastSpot = null;
 function placeBubble(sel, fallback, point = false) {
   const bubble = app.querySelector('.tuto-bubble');
   const spot = app.querySelector('.tuto-spot');
-  const clamp = (v, max) => Math.max(8, Math.min(v, max));
   const w = bubble.offsetWidth; const h = bubble.offsetHeight;
   const el = sel && (app.querySelector(sel) || (fallback && app.querySelector(fallback)));
+  const clampX = (x) => Math.max(edge('left'), Math.min(x, innerWidth - w - edge('right')));
+  const clampY = (y) => Math.max(edge('top'), Math.min(y, innerHeight - h - edge('bottom')));
   let left = (innerWidth - w) / 2; let top = (innerHeight - h) / 2;
   if (!el) app.querySelector('.tuto-block')?.classList.add('dim');
   else {
@@ -1120,11 +1127,11 @@ function placeBubble(sel, fallback, point = false) {
     const edges = [8, innerWidth - w - 8];
     const tries = [first, below, above, [r.right + 12, cy], [r.left - w - 12, cy],
       ...edges.flatMap((x) => [[x, below[1]], [x, above[1]], [x, cy], [x, 8], [x, innerHeight - h - 8]])]
-      .map(([x, y]) => [clamp(x, innerWidth - w - 8), clamp(y, innerHeight - h - 8)]);
+      .map(([x, y]) => [clampX(x), clampY(y)]);
     [left, top] = tries.reduce((best, t) => (cost(t) < cost(best) ? t : best));
   }
-  bubble.style.left = `${clamp(left, innerWidth - w - 8)}px`;
-  bubble.style.top = `${clamp(top, innerHeight - h - 8)}px`;
+  bubble.style.left = `${clampX(left)}px`;
+  bubble.style.top = `${clampY(top)}px`;
 }
 
 // ── Aperçu agrandi au survol ────────────────────────────────
@@ -1223,13 +1230,13 @@ function showZoom(el) {
   const w = zoomEl.offsetWidth; const h = zoomEl.offsetHeight;
   let top = r.bottom + 8;
   // Une carte de la main grandit au survol : on garde de la marge pour ne pas la couvrir.
-  if (top + h > innerHeight - 8) top = r.top - h - (el.closest('.hand-row') ? 26 : 8);
+  if (top + h > innerHeight - edge('bottom')) top = r.top - h - (el.closest('.hand-row') ? 26 : 8);
   let left = r.left + r.width / 2 - w / 2;
-  if (top < 8) { // ni dessous ni dessus : à côté
-    top = Math.max(8, Math.min(r.top, innerHeight - h - 8));
-    left = r.right + 8 + w < innerWidth ? r.right + 8 : r.left - w - 8;
+  if (top < edge('top')) { // ni dessous ni dessus : à côté
+    top = Math.max(edge('top'), Math.min(r.top, innerHeight - h - edge('bottom')));
+    left = r.right + w + edge('right') < innerWidth ? r.right + 8 : r.left - w - 8;
   }
-  zoomEl.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
+  zoomEl.style.left = `${Math.max(edge('left'), Math.min(left, innerWidth - w - edge('right')))}px`;
   zoomEl.style.top = `${top}px`;
 }
 
@@ -1270,13 +1277,13 @@ function showTip(el) {
   tipEl.hidden = false;
   const r = el.getBoundingClientRect();
   const w = tipEl.offsetWidth; const h = tipEl.offsetHeight;
-  const above = r.top - h - 10 >= 8;
+  const above = r.top - h - 10 >= edge('top');
   const top = above ? r.top - h - 10 : r.bottom + 10;
   const cx = r.left + r.width / 2;
-  const left = Math.max(8, Math.min(cx - w / 2, innerWidth - w - 8));
+  const left = Math.max(edge('left'), Math.min(cx - w / 2, innerWidth - w - edge('right')));
   tipEl.classList.toggle('below', !above);
   tipEl.style.left = `${left}px`;
-  tipEl.style.top = `${Math.max(8, Math.min(top, innerHeight - h - 8))}px`;
+  tipEl.style.top = `${Math.max(edge('top'), Math.min(top, innerHeight - h - edge('bottom')))}px`;
   tipEl.style.setProperty('--ax', `${Math.max(14, Math.min(cx - left, w - 14))}px`);
 }
 // Bulle en attente (mode « Avec délai ») : elle ne s'ouvre que si le pointeur reste sur le même élément.
@@ -1323,14 +1330,15 @@ document.addEventListener('contextmenu', (ev) => {
 document.documentElement.addEventListener('mouseleave', hideHover);
 document.addEventListener('focusin', (ev) => {
   if (!ev.target.matches || !ev.target.matches(':focus-visible')) return;
-  const tip = ev.target.closest('[data-tip]'); const zoom = ev.target.closest('[data-zoom]');
+  const tip = ev.target.closest('[data-tip]');
+  // Le bouton d'une offre est à côté de sa carte : il en montre l'aperçu.
+  const zoom = ev.target.closest('[data-zoom]') || ev.target.closest('.offer-item')?.querySelector('[data-zoom]');
   if (zoom) { hideTip(); showZoom(zoom); } else if (tip) { hideZoom(); showTip(tip); }
 });
 document.addEventListener('focusout', hideHover);
 document.addEventListener('scroll', hideHover, true);
 
 // ── Rendu ───────────────────────────────────────────────────
-const noHover = () => matchMedia('(hover: none)').matches;
 // Signature d'un élément interactif, pour lui rendre le focus après un nouveau rendu.
 const FOCUS_KEYS = ['action', 'id', 'ci', 's', 'row', 'lane', 'kind', 'i', 'w', 'k', 'm', 'slot', 'go', 'cat', 'v'];
 const focusSig = (el) => (el && el.dataset && el.dataset.action ? FOCUS_KEYS.map((k) => el.dataset[k] ?? '').join('|') : null);

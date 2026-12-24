@@ -8,6 +8,9 @@
   --cardFont: clamp(14px, 2.3vh, 18px);
   --miniH: clamp(72px, 12vh, 100px);
   --miniW: clamp(92px, 14vh, 120px);
+  /* Encoche et barre d'accueil (lues aussi par placeBubble, dans ui.js) */
+  --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -15,7 +18,8 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
   background: radial-gradient(ellipse at top, var(--bg2), var(--bg1) 70%) fixed; background-color: var(--bg1);
 }
-#app { height: 100vh; height: 100dvh; max-width: 1600px; margin: 0 auto; padding: 8px 14px; overflow: hidden; }
+#app { height: 100vh; height: 100dvh; max-width: 1600px; margin: 0 auto; overflow: hidden;
+  padding: calc(8px + var(--safe-top)) calc(14px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
 button { font: inherit; }
 h2, h3, p { margin: 0; }
 .muted { color: var(--muted); font-weight: normal; font-size: .85em; }
@@ -332,7 +336,8 @@ body.dragging .card[data-action]:hover { transform: none; }
 .mut-list { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 8px; }
 
 /* Entre-plongées */
-.between { flex: 1; min-height: 0; width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+/* Défile si le contenu déborde (grand kit de départ) : les boutons sous les cartes restent atteignables. */
+.between { flex: 1; min-height: 0; width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto;
   gap: clamp(4px, 1.2vh, 12px); text-align: center; }
 .between h3 { color: var(--accent2); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; display: flex; gap: 10px; justify-content: center; align-items: center; }
 .offer { display: flex; gap: 12px; justify-content: center; flex-wrap: nowrap; }
@@ -367,7 +372,8 @@ body.dragging .card[data-action]:hover { transform: none; }
 .line { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
 
 /* Fenêtres */
-.modal-bg { position: fixed; inset: 0; background: rgba(0,10,20,.75); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,10,20,.75); display: flex; align-items: center; justify-content: center; z-index: 50;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left)); }
 .modal { background: #0b3350; border: 1px solid var(--line); border-radius: 16px; padding: 12px 22px; max-width: 520px; width: 100%; max-height: 100%; overflow: auto; text-align: center; }
 .modal.wide { max-width: 1320px; height: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; overflow: hidden; }
 .modal.rules { text-align: left; max-width: 1080px; line-height: 1.32; font-size: clamp(.76rem, 2.1vh, .95rem); }
@@ -445,6 +451,21 @@ body.dragging .card[data-action]:hover { transform: none; }
   .map { height: auto; width: min(420px, 100%); }
   .reef { flex: none; height: 300px; }
   .offer, .shop-top { flex-wrap: wrap; }
+}
+/* Téléphone en portrait : le vide autour du récif compense la hauteur des boutons au doigt. */
+@media (max-width: 760px) and (pointer: coarse) { .reef { height: 270px; } }
+
+/* Écran bas (téléphone en paysage) : les grilles de cartes défilent au lieu de s'écraser. */
+@media (max-height: 480px) {
+  .modal.wide { height: auto; overflow: auto; }
+  .modal.wide > * { flex: none; }
+  .coll-group { flex: none; max-height: none; }
+  .coll { grid-template-rows: repeat(var(--rows), 72px); }
+}
+
+/* Au doigt : des boutons assez grands */
+@media (pointer: coarse) {
+  .btn, .seg button, .opt { min-width: 44px; min-height: 44px; }
 }
 
 /* Clavier : focus visible sur tout élément jouable */

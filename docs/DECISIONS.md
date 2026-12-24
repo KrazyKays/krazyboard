@@ -9,3 +9,5 @@ Une ligne par décision non triviale : `AAAA-MM-JJ — décision — raison`. Le
 - 2026-12-24 — Fichiers existants du jeu exclus de Prettier, pas d'ESLint — les reformater réécrirait presque tout sans bénéfice.
 - 2026-12-24 — Règles du jeu gardées dans le README, GDD limité à la vision et aux points inconnus — une seule source.
 - 2026-12-24 — Nouvelles clés `localStorage` préfixées `krazyboard-`, clés `krazy-sea-…` conservées — origine partagée entre les jeux du propriétaire, sauvegardes à ne pas perdre.
+- 2026-12-24 — Vision, principes et chemin vers la 1.0 fixés via `/grilling` (`docs/GDD.md` §5 à §8) — validés par le propriétaire.
+- 2026-12-24 — Plafonds de multiplicateurs conservés, combos mis en valeur par la mise en scène — sans plafond, un bon moteur gagnait chaque plongée en 1 ou 2 marées.

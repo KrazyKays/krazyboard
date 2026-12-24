@@ -21,7 +21,7 @@ Le reste du jeu arrive par les **Découvertes** 💡 : chaque règle avancée (c
 épaves, nurserie, artefacts, mutations…) est présentée la première fois qu'elle apparaît à l'écran, toujours dans le même ordre et au plus une
 par marée ou par écran. Celles que le tutoriel a déjà fait pratiquer (après la marée, lire une carte au survol) sont considérées comme lues. Elles se désactivent depuis la bulle ou l'écran titre ; relancer le tutoriel les reprend depuis le début.
 Un joueur qui avait déjà des expéditions avant leur arrivée les trouve désactivées.
-Sur ordinateur, tout le jeu tient dans la fenêtre, sans défilement. Sur écran tactile, toucher une pastille ou une carte affiche sa bulle,
+Sur ordinateur, tout le jeu tient dans la fenêtre, sans défilement (sauf la préparation, si la fenêtre est basse et le kit de départ varié). Une créature, un corail ou un artefact proposé se prend avec son bouton « Prendre ». Sur écran tactile, toucher une pastille ou une carte affiche sa bulle,
 et toucher une étape de la carte la décrit avant d'y entrer (« Y aller »). Au clavier, Tab parcourt les éléments jouables,
 Entrée ou Espace les active et Échap annule.
 
@@ -115,6 +115,7 @@ Aucune expédition ne commence pareil : **2 coraux** et **9 créatures communes*
 ```
 index.html        page unique
 style.css         styles
+manifest.webmanifest, icones/   installation sur l'écran d'accueil
 js/data.js        créatures, coraux, mutations, écosystèmes, artefacts, conditions, plongeurs, objectifs (tout l'équilibrage)
 js/engine.js      règles du jeu, carte, plongées, score, boutique, événements (sans affichage)
 js/ui.js          rendu et interactions

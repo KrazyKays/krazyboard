@@ -13,7 +13,7 @@ function installer() {
   panneau.id = 'debug';
   // Au-dessus des bulles et du glisser (z-index 90 dans style.css) ; seul le bouton prend les touchers.
   panneau.style.cssText =
-    'position:fixed;left:8px;bottom:8px;z-index:100;max-width:70vw;padding:4px 8px;border-radius:8px;' +
+    'position:fixed;left:calc(8px + var(--safe-left));bottom:calc(8px + var(--safe-bottom));z-index:100;max-width:70vw;padding:4px 8px;border-radius:8px;' +
     'background:rgba(0,0,0,.7);color:#fff;font:12px/1.4 monospace;pointer-events:none';
   const etat = document.createElement('pre');
   etat.style.cssText = 'margin:0;white-space:pre-wrap;overflow-wrap:anywhere';

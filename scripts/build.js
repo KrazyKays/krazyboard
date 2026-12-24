@@ -9,7 +9,7 @@ process.chdir(new URL('..', import.meta.url).pathname);
 const hash = execSync('git rev-parse --short=7 HEAD').toString().trim();
 
 rmSync('dist', { recursive: true, force: true });
-for (const f of ['index.html', 'style.css', 'favicon.svg', '.nojekyll', 'js'])
+for (const f of ['index.html', 'style.css', 'favicon.svg', 'manifest.webmanifest', 'icones', '.nojekyll', 'js'])
   cpSync(f, `dist/${f}`, { recursive: true });
 // Prototypes jetables (skill prototype), publiés tels quels.
 if (existsSync('prototypes')) cpSync('prototypes', 'dist/prototypes', { recursive: true });

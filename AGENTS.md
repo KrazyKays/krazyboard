@@ -22,6 +22,7 @@ Jeu web statique, développé et déployé **uniquement par des agents IA**. Ce 
 ```
 index.html          # page unique
 style.css           # styles
+manifest.webmanifest, icones/  # « Ajouter à l'écran d'accueil »
 js/
   data.js           # contenu et équilibrage (cartes, conditions, zones, BASE…)
   engine.js         # règles du jeu, pures : aucun DOM, déterministes à partir de la graine
@@ -68,6 +69,7 @@ Avant chaque commit : `lint`, `test`, `build` doivent passer.
   - Changer la forme d'une expédition (`run`) impose une compatibilité ou un nouveau `SAVE_VERSION` (`js/engine.js`), qui abandonne les expéditions en cours : le dire au propriétaire.
 - Perf : fluide sur mobile milieu de gamme, JS total < 100 Ko **gzip** (≈ 65 Ko au 2026-12-24).
 - Entrées : **Pointer Events** (un seul code pour tactile + souris) + clavier. Aucune info au survol seul : au toucher, la bulle s'ouvre.
+- Consigne qui dépend de l'appareil (« Survolez » / « Touchez ») : `parGeste()`. Encoche : variables CSS `--safe-*`.
 - Pour tout nouvel écran : zones tactiles ≥ 44 px, jouable au pouce, unités `dvh`, pas d'info portée par la seule couleur, `prefers-reduced-motion` respecté.
 - **Pas de service worker** tant qu'il n'est pas demandé (risque de version périmée en cache pendant les tests). Ne pas compter sur l'API Fullscreen ni le verrouillage d'orientation (non pris en charge sur iPhone).
 - Simplicité (plus petit changement complet, pas de code mort ni de TODO sans issue, commentaires pour le *pourquoi*) : `.claude/rules/simplicite.md`, toujours chargé.
@@ -114,10 +116,3 @@ Il n'a pas de console sur téléphone : le jeu doit lui donner les infos lui-mê
 2. Lint, tests, build verts en CI.
 3. Testé par Playwright (mobile + desktop), aucune erreur console.
 4. Déployé sur `https://krazykays.github.io/krazyboard/`, points à tester sur téléphone fournis au propriétaire.
-
-## 12. Manques connus
-Constatés à la mise en place, non corrigés car ils toucheraient au rendu. À traiter seulement sur demande :
-- Encoche iPhone : ni `viewport-fit=cover`, ni marges `env(safe-area-inset-*)`.
-- Pas de `manifest.webmanifest` pour « Ajouter à l'écran d'accueil ».
-- Plusieurs boutons font moins de 44 px de haut (`.btn`, `.btn.tiny`).
-- Des textes disent « Survolez », même sur écran tactile.
