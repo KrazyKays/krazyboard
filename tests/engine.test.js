@@ -133,6 +133,16 @@ test('Profondeur 3 : sur un corail, seule la plus forte de chaque espèce marque
   assert.equal(byKey['0:N'].pts, 0);
 });
 
+test('Profondeur 3 : le Mult permanent, Fluo et Écho comptent dans la force', () => {
+  for (const plus of [{ mbonus: 3 }, { mut: 'fluo' }, { mut: 'echo' }]) {
+    const run = plongeeAvec(['nautile', 'nautile']);
+    run.depth = 3;
+    Object.assign(E.inst(run, run.dive.board[0].E.id), plus);
+    const { byKey } = E.scoreTide(run);
+    assert.deepEqual([byKey['0:N'].silenced, byKey['0:E'].silenced], [true, false], JSON.stringify(plus));
+  }
+});
+
 test('Profondeur 3 : à égalité une seule marque, et deux Sacs plastiques gardent chacun leur malus', () => {
   const egales = plongeeAvec(['crabe', 'crabe']);
   egales.depth = 3;

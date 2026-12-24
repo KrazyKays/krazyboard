@@ -604,8 +604,9 @@ export function scoreTide(run) {
 
   // Profondeur 3 (Territoires) : par corail, seule la plus forte de chaque espèce marque, la première du récif à égalité.
   // Parasites exclus : en poser deux ne doit pas annuler le malus de l'un.
+  const force = (x) => x.base * x.times + x.inst.mbonus + (x.inst.mut === 'fluo' ? 2 : 0);
   const chased = new Set(run.depth >= 3 ? xs.filter((x, i) => !x.def.parasite
-    && xs.some((y, j) => y.ci === x.ci && y.t === x.t && (y.base > x.base || (y.base === x.base && j < i)))) : []);
+    && xs.some((y, j) => y.ci === x.ci && y.t === x.t && (force(y) > force(x) || (force(y) === force(x) && j < i)))) : []);
   for (const x of chased) x.silenced = true;
   for (const x of xs) if (!chased.has(x)) x.def.pre?.(x, B);
   for (const x of xs) {
