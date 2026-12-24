@@ -7,7 +7,7 @@ Jeu web statique, développé et déployé **uniquement par des agents IA**. Ce 
 - Toute nouvelle mécanique doit servir la boucle principale. En cas de doute : `/prototype` jouable sur téléphone, puis itération.
 - Contenu 100 % original (pas de reprise de noms, personnages, assets ou niveaux de jeux existants).
 - **Le propriétaire** est développeur : vocabulaire technique bienvenu (sans remplissage). Mais il ne code pas sur ce projet : ne jamais lui demander de modifier du code, de lancer une commande ou d'aller sur GitHub ; les agents décident de l'implémentation et lui soumettent les choix de jeu et les arbitrages qui ont un vrai impact.
-- **Mobile d'abord** : le seul testeur est le propriétaire du dépôt, surtout sur téléphone (portrait par défaut). L'ordinateur doit marcher aussi, mais l'arbitrage se fait en faveur du mobile.
+- **Ordinateur et téléphone à égalité** (décision du propriétaire, 2026-12-24) : l'affichage se règle séparément pour chacun, sans dégrader l'autre. Le seul testeur est le propriétaire du dépôt, sur téléphone (portrait par défaut) et sur ordinateur.
 
 ## 2. Stack (à ne changer que sur décision du propriétaire)
 - **HTML / CSS / JavaScript natifs** (modules ES), rendu en DOM. Ni moteur, ni framework, ni dépendance au runtime, ni compilation.
@@ -73,6 +73,7 @@ Avant chaque commit : `lint`, `test`, `build` doivent passer.
   - Changer la forme d'une expédition (`run`) impose une compatibilité ou un nouveau `SAVE_VERSION` (`js/engine.js`), qui abandonne les expéditions en cours : le dire au propriétaire.
 - Perf : fluide sur mobile milieu de gamme, JS total < 100 Ko **gzip** (≈ 65 Ko au 2026-12-24).
 - Entrées : **Pointer Events** (un seul code pour tactile + souris) + clavier. Aucune info au survol seul : au toucher, la bulle s'ouvre.
+- Grand écran (≥ 1200×800) : la taille du `rem` et des cartes suit la fenêtre (haut de `style.css`). Écrire largeurs et textes en `rem`, pas en `px`.
 - Consigne qui dépend de l'appareil (« Survolez » / « Touchez ») : `parGeste()`. Encoche : variables CSS `--safe-*`.
 - Pour tout nouvel écran : zones tactiles ≥ 44 px, jouable au pouce, unités `dvh`, pas d'info portée par la seule couleur, `prefers-reduced-motion` respecté.
 - **Pas de service worker** tant qu'il n'est pas demandé (risque de version périmée en cache pendant les tests). Ne pas compter sur l'API Fullscreen ni le verrouillage d'orientation (non pris en charge sur iPhone).
