@@ -171,8 +171,8 @@ h2, h3, p { margin: 0; }
 .card.mini.coral-card { border-radius: 22px 22px 9px 9px; }
 .card.mini.coral-card .c-top { padding-inline: 12px; }
 .card.mini.coral-card .c-em { font-size: 1.2em; }
-.card.mini .c-em { font-size: 1.45em; line-height: 1.15; }
-.card.mini:not(.coral-card) .c-em { margin: -1px -4px 1px; }
+.card.mini .c-em { font-size: 1.45em; line-height: 1.05; }
+.card.mini:not(.coral-card) .c-em { margin: -1px -4px 0; }
 .card.mini .c-nm { font-size: .8em; line-height: 1.05; margin: 0; overflow: hidden; }
 
 /* Aperçu agrandi au survol */
