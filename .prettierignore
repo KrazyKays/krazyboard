@@ -1,0 +1,11 @@
+# Code du jeu antérieur à Prettier : le reformater réécrirait presque tout (voir docs/DECISIONS.md).
+# ESLint le vérifie quand même.
+js/data.js
+js/engine.js
+js/ui.js
+style.css
+index.html
+dist/
+test-results/
+package-lock.json
+*.md
