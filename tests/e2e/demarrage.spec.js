@@ -41,6 +41,39 @@ test('une expédition démarre et reprend après rechargement', async ({ page },
   await expect(page.locator('.map-screen')).toBeVisible();
 });
 
+test('toucher une créature proposée ne la prend pas, le bouton « Prendre » oui', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('[data-action=newrun]').click();
+  await page.locator('[data-action=tipok]').click();
+  await page.locator('.offer .card').first().click();
+  await expect(page.locator('.draft h2')).toContainText('choix 1/3');
+  await page.getByRole('button', { name: 'Prendre' }).first().click();
+  await expect(page.locator('.draft h2')).toContainText('choix 2/3');
+});
+
+test('au doigt : boutons d’au moins 44 px et consignes tactiles', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'écran tactile seulement');
+  await page.goto('./');
+  await page.locator('[data-action=newrun]').click();
+  await expect(page.locator('.tuto-bubble')).toContainText('Touchez-les');
+  await page.locator('[data-action=options]').dispatchEvent('click');
+  const petits = await page.evaluate(() =>
+    [...document.querySelectorAll('button')]
+      .filter((b) => b.offsetWidth < 44 || b.offsetHeight < 44)
+      .map((b) => b.textContent.trim()),
+  );
+  expect(petits).toEqual([]);
+});
+
+test('le manifest et ses icônes sont servis', async ({ page, request }) => {
+  await page.goto('./');
+  const url = await page.locator('link[rel=manifest]').evaluate((l) => l.href);
+  const manifest = await (await request.get(url)).json();
+  for (const icone of manifest.icons) {
+    expect((await request.get(new URL(icone.src, url).href)).headers()['content-type']).toBe('image/png');
+  }
+});
+
 test('le tutoriel ouvre la première plongée', async ({ page }, testInfo) => {
   await page.goto('./');
   await page.locator('[data-action=tuto]').click();
