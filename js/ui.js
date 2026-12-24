@@ -6,7 +6,8 @@ import {
   CONDITIONS, ZONES, NODE_TYPES, DIVERS, DEPTHS, ROWS_PER_ZONE, MUTATIONS, BASE, CARD_TYPES, KEYWORDS, GLOSS_CATS,
 } from './data.js';
 import * as E from './engine.js';
-import { RETARD_SCORE, deroule, totalA } from './maree.js';
+import { RETARD_SCORE, deroule, partition, totalA } from './maree.js';
+import { VOLUMES, jouer, reglerVolume } from './son.js';
 import { VERSION } from './version.js';
 
 const app = document.getElementById('app');
@@ -28,10 +29,10 @@ function localKeys() {
 
 // tips : Découvertes déjà lues ; tipsOff : le joueur les a masquées.
 // glossOff : catégories de définitions (GLOSS_CATS) que le joueur ne veut plus voir dans les infobulles.
-// animSpeed : clé de ANIM_SPEEDS ; tipMode : clé de TIP_MODES.
+// volume : clé de VOLUMES ; animSpeed : clé de ANIM_SPEEDS ; tipMode : clé de TIP_MODES.
 // divers : plongeurs débloqués (au plus un nouveau par expédition, voir unlockDiver).
 const newMeta = () => ({ runs: 0, wins: 0, bestZone: 0, bosses: 0, depth: 0, seenC: [], seenK: [], daily: {}, tips: [], tipsOff: false, glossOff: [],
-  animSpeed: 'normal', tipMode: 'instant', divers: Object.keys(DIVERS).filter((k) => !DIVERS[k].unlock) });
+  volume: 'mid', animSpeed: 'normal', tipMode: 'instant', divers: Object.keys(DIVERS).filter((k) => !DIVERS[k].unlock) });
 const storedMeta = loadJSON(META_KEY, {});
 const meta = Object.assign(newMeta(), storedMeta);
 // Un joueur qui a déjà des expéditions derrière lui ne reçoit pas les Découvertes d'office.
@@ -48,6 +49,7 @@ function applyAnimSpeed() {
   document.documentElement.style.setProperty('--as', animK());
 }
 applyAnimSpeed();
+reglerVolume(meta.volume);
 
 // Affichage des infobulles au survol. Le tutoriel, qui fait survoler des éléments, reste en immédiat.
 const TIP_MODES = { instant: 'Immédiat', short: 'Avec délai', click: 'Au clic' };
@@ -61,6 +63,7 @@ const S = {
   diver: 'exploratrice',
   depth: Math.min(meta.depth, 0),
   anim: false,
+  reveal: false,
   tuto: null,   // { i } pendant la partie guidée du tutoriel, jamais sauvegardée
   tipShown: null, // Découverte affichée en ce moment
   tipMoment: null, // moment de jeu de la dernière Découverte lue : une seule par moment
@@ -74,6 +77,8 @@ function wipeLocalData() {
   try { for (const k of localKeys()) localStorage.removeItem(k); } catch { /* stockage indisponible */ }
   for (const k of Object.keys(meta)) delete meta[k];
   Object.assign(meta, newMeta());
+  applyAnimSpeed();
+  reglerVolume(meta.volume);
   S.run = null;
   S.tuto = null;
   S.screen = 'title';
@@ -721,6 +726,9 @@ function optionsHTML() {
     esc(C.text || terms(cat)), `data-cat="${cat}"`)).join('');
   return `<div class="modal-bg" data-action="closemodal"><div class="modal options" data-stop>
     <h2>⚙ Options</h2>
+    <h3>Son</h3>
+    <div class="opt-list">${optChoice('🔊 Volume', 'Pose des créatures, marée et victoires.', 'volume', meta.volume,
+      Object.fromEntries(Object.entries(VOLUMES).map(([k, v]) => [k, v.name])))}</div>
     <h3>Animations</h3>
     <div class="opt-list">${optChoice('⏩ Vitesse', 'Les coraux marquent l’un après l’autre, jusqu’au total. Un appui pendant la marée affiche le résultat.', 'animspeed', meta.animSpeed,
       Object.fromEntries(Object.entries(ANIM_SPEEDS).map(([k, v]) => [k, v.name])))}</div>
@@ -1373,6 +1381,8 @@ function render() {
   else if (S.anim) playTide(); // les bulles attendent la fin de la marée
   else if (S.tuto) renderTuto();
   else renderTip();
+  // Marée terminée, passée ou sans animation : l'objectif vient d'être dévoilé.
+  if (S.reveal && !S.anim) { S.reveal = false; if (r?.dive?.ended === 'win') jouer('victoire'); }
   S.anim = false;
   trackSeen();
   save();
@@ -1385,6 +1395,7 @@ let tideRaf = 0;
 function playTide() {
   const { dive } = S.run;
   const plan = deroule(dive.last);
+  const notes = partition(plan);
   const before = dive.score - dive.last.total;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (q) => app.querySelector(q);
@@ -1393,6 +1404,7 @@ function playTide() {
   const step = (now) => {
     const t = Math.max(0, now - t0) / animK();
     if (t >= plan.fin) { render(); return; }
+    while (notes[0]?.t <= t) { const { son, degre } = notes.shift(); jouer(son, degre); }
     const n = totalA(plan, t);
     total.textContent = `+${fmt(n)}`;
     if (!still) total.style.transform = `scale(${1 + 0.4 * n / (dive.last.total || 1)})`;
@@ -1408,6 +1420,7 @@ function playTide() {
 function onRunEnd() {
   const r = S.run;
   meta.bestZone = Math.max(meta.bestZone, r.end.zone);
+  if (r.end.win) jouer('triomphe');
   if (r.end.win && !r.end.tutorial) meta.wins++;
   r.end.diver = unlockDiver();
   r.end.diverNext = diverWaiting();
@@ -1516,6 +1529,7 @@ const handlers = {
   tipstoggle: () => { meta.tipsOff = !meta.tipsOff; saveMeta(); },
   options: () => { S.modal = 'options'; },
   animspeed: (el) => { meta.animSpeed = el.dataset.v; saveMeta(); applyAnimSpeed(); },
+  volume: (el) => { meta.volume = el.dataset.v; saveMeta(); reglerVolume(meta.volume); jouer('corail'); },
   tipmode: (el) => { meta.tipMode = el.dataset.v; saveMeta(); },
   glosstoggle: (el) => {
     const c = el.dataset.cat;
@@ -1543,6 +1557,7 @@ const handlers = {
   place: (el) => {
     if (!tutoAllows(+el.dataset.ci, el.dataset.s)) return;
     const notes = E.place(S.run, S.ui.sel, +el.dataset.ci, el.dataset.s);
+    if (notes) jouer('pose');
     S.run.toast = notes && notes.length ? notes.join(' · ') : null;
     S.ui.sel = null;
   },
@@ -1553,7 +1568,7 @@ const handlers = {
   remous: () => { S.ui = { sel: null, remous: true, rsel: [] }; },
   remouscancel: () => resetUI(),
   remousok: () => { E.doRemous(S.run, S.ui.rsel); resetUI(); },
-  launch: () => { if (E.launchTide(S.run)) { resetUI(); S.run.toast = null; S.anim = animK() > 0 && E.boardCount(S.run) > 0; } },
+  launch: () => { if (E.launchTide(S.run)) { resetUI(); S.run.toast = null; S.anim = animK() > 0 && E.boardCount(S.run) > 0; S.reveal = true; if (!S.anim) jouer('corail'); } },
   next: () => { S.run.toast = null; E.nextTide(S.run); resetUI(); },
 
   draft: (el) => E.draftChoose(S.run, el.dataset.id),
@@ -1658,6 +1673,7 @@ function commitDrop(d) {
     if (occupant && d.from) E.place(r, occupant, d.from.ci, d.from.s);
     else if (occupant) E.moveInHand(r, occupant, handPos);
     const notes = E.place(r, d.id, d.drop.ci, d.drop.s);
+    if (notes) jouer('pose');
     r.toast = notes && notes.length ? notes.join(' · ') : null;
   } else {
     E.moveInHand(r, d.id, d.drop.index);

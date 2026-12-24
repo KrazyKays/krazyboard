@@ -13,7 +13,7 @@ const MONTEE = 300;
 export function deroule(marque) {
   const actifs = marque.corals.filter((c) => c.n).sort((a, b) => a.score - b.score);
   const pause = Math.min(PAUSE_CORAL, 2000 / actifs.length);
-  const coraux = actifs.map((c, rang) => ({ ci: c.ci, score: c.score, rang, t: DEBUT + rang * pause }));
+  const coraux = actifs.map((c, rang) => ({ ci: c.ci, score: c.score, n: c.n, rang, t: DEBUT + rang * pause }));
   const suite = DEBUT + actifs.length * pause;
   const facteurs = marque.factors.map((_, i) => suite + i * PAUSE_FACTEUR);
   return { coraux, facteurs, fin: suite + facteurs.length * PAUSE_FACTEUR + FIN };
@@ -25,4 +25,16 @@ const avance = (t, debut) => 1 - (1 - Math.min(1, Math.max(0, (t - debut) / MONT
 export function totalA({ coraux, facteurs }, t) {
   const somme = coraux.reduce((a, c) => a + c.score * avance(t, c.t + RETARD_SCORE), 0);
   return facteurs.reduce((a, debut) => a * (1 + avance(t, debut)), somme);
+}
+
+/**
+ * Sons d'une marée, dans l'ordre : une note par créature, un accord quand le corail marque, un élan par artefact.
+ * `degre` : hauteur dans la gamme, de plus en plus aiguë d'un corail au suivant.
+ */
+export function partition({ coraux, facteurs }) {
+  const notes = coraux.flatMap(({ n, rang, t }) => [
+    ...Array.from({ length: n }, (_, i) => ({ son: 'creature', t: t + i * 60, degre: rang * 2 + i })),
+    { son: 'corail', t: t + RETARD_SCORE, degre: rang * 2 },
+  ]);
+  return [...notes, ...facteurs.map((t, i) => ({ son: 'facteur', t, degre: (coraux.length + i) * 2 }))];
 }

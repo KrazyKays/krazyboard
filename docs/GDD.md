@@ -43,7 +43,7 @@ Dans cet ordre. Hors de cette liste, seuls les bugs passent avant la 1.0.
   - [x] Bugs de `docs/revue-conseil-2026-11-09.md` qui changent les scores, Poissons et Biologiste, Tempête, gardiens, Profondeur débloquée par une victoire.
   - [x] Profondeur 3 « Territoires » et Profondeur 4 « Eaux polluées », choisies par le propriétaire.
 - [x] **3. Marée** : les coraux marquent l'un après l'autre (2-3 s), avec un effet qui monte jusqu'au total. « Rapide » et « Instantanée » restent.
-- [ ] **4. Son** : pose, score, combo, victoire ; les notes montent pendant le combo. Activé par défaut, volume et coupure dans les Options.
+- [x] **4. Son** : pose, score, combo, victoire ; les notes montent pendant le combo. Activé par défaut, volume et coupure dans les Options.
 - [ ] **5. Habillage** : cadres, fonds et effets.
 
 ## 8. À mesurer

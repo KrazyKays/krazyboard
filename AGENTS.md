@@ -29,7 +29,8 @@ js/
   ui.js             # rendu, interactions, sauvegarde localStorage
   debug.js          # panneau ?debug=1
   rapport.js        # texte du rapport de debug (pur)
-  maree.js          # déroulé de l'animation d'une marée (pur)
+  maree.js          # déroulé de l'animation et des notes d'une marée (pur)
+  son.js            # sons synthétisés (Web Audio), `jouer('pose')`
   version.js        # 'dev' en local, hash du commit après le build
 scripts/            # build.js (dist/), serveur.js (serveur statique local), simuler.js (bot d'équilibrage)
 tests/              # *.test.js (node --test) + e2e/ (Playwright)
