@@ -106,9 +106,12 @@ h2, h3, p { margin: 0; }
 .toast { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 20; cursor: pointer; color: inherit; width: max-content; max-width: min(43.75rem, 90%);
   text-align: center; background: #16405a; border: 1px solid rgba(255,209,102,.5); border-radius: 10px; padding: 4px 12px; font-size: .9rem; }
 .toast-x { margin-left: 8px; font-weight: 700; color: var(--accent2); }
-/* Pendant un glisser, la case sous la notification reste atteignable. */
-body.dragging .toast { pointer-events: none; }
-.reef .toast { top: 0; }
+/* Sous la barre du haut, quelle que soit sa hauteur, au lieu de la couvrir. */
+.screen > .toast { position: static; transform: none; align-self: center; flex: none; }
+/* Sur le récif, seule la croix se touche (44 px) : les cases dessous restent jouables. */
+.reef .toast { top: 0; pointer-events: none; }
+.reef .toast-x { display: inline-block; padding: 14px 18px; margin: -14px -14px -14px -8px; pointer-events: auto; }
+body.dragging .toast-x { pointer-events: none; }
 .map-side .toast { position: static; transform: none; width: auto; max-width: none; }
 
 /* Carte */
@@ -503,8 +506,6 @@ body.dragging .card[data-action]:hover { transform: none; }
   #app { height: auto; overflow: visible; }
   .screen, .title-screen { height: auto; }
   .topbar { flex-wrap: wrap; }
-  /* La barre du haut peut prendre deux lignes : la notification se place dessous au lieu de la couvrir. */
-  .screen > .toast { position: static; transform: none; align-self: center; }
   .hud { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .h-c { grid-area: 2 / 1 / auto / -1; }
   .wide-only { display: none; }
