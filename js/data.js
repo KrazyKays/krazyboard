@@ -325,7 +325,7 @@ export const ARTIFACTS = {
   trident:   { name: 'Trident', emoji: '🔱', price: 10, text: '+1 Mult par créature améliorée ★ posée sur le corail.' },
   longuevue: { name: 'Longue-vue', emoji: '🔭', price: 6, text: 'Les récompenses proposent 4 créatures au lieu de 3.' },
   lampe:     { name: 'Lampe frontale', emoji: '🔦', price: 5, text: 'Vous voyez les 3 prochaines créatures de votre banc.' },
-  trefle:    { name: 'Coquillage porte-bonheur', emoji: '🍀', price: 9, text: 'Une fois : une plongée ratée mais à au moins 75 % de l’objectif est réussie quand même. Puis il se brise.' },
+  trefle:    { name: 'Coquillage porte-bonheur', emoji: '🍀', price: 9, text: 'Une fois : une plongée ratée mais à au moins 75 % de l’objectif est réussie quand même (sauf si vous remontez). Puis il se brise.' },
 };
 
 // ── Types de cartes : l'identité visible du premier coup d'œil ──
