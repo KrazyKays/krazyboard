@@ -87,7 +87,8 @@ Aucune expédition ne commence pareil : **2 coraux** et **9 créatures communes*
   périlleuses (avec condition, rapportent un artefact), ❓ épaves (événements à choix), 🛖 comptoir, 🍼 nurserie.
   Aucun nœud n'offre tout ce qu'offre son voisin avec des choix en plus : chaque route en ferme d'autres.
 - **Gardiens** 🛡️ annoncés dès l'entrée dans la zone (Kraken, Tempête, Léviathan, Courant glacé…) : on construit
-  son récif en conséquence. Le vaincre fait pousser un **nouveau corail** et rend 1 🫧. Sur la carte, le panneau du gardien compare la meilleure
+  son récif en conséquence. La **Tempête** défausse la main après chaque marée et emporte, jusqu'à la fin de la plongée, la créature du récif
+  au plus fort Éclat. Vaincre un gardien fait pousser un **nouveau corail** et rend 1 🫧. Sur la carte, le panneau du gardien compare la meilleure
   marée de votre dernière plongée, freinée de l'effet moyen de ses conditions, au rythme qu'il faudra tenir contre lui.
   Chaque condition (gardiens et plongées périlleuses) baisse l'objectif à proportion de ce qu'elle coûte en moyenne, mesuré par simulation,
   pour qu'aucune ne soit beaucoup plus dure qu'une autre ; seule la condition ajoutée par la Profondeur 5 n'est pas compensée.
@@ -102,7 +103,7 @@ Aucune expédition ne commence pareil : **2 coraux** et **9 créatures communes*
 - **Méta-progression** : 4 plongeurs (un artefact et un penchant qui oriente les tirages ; le premier choix de la préparation propose
   deux créatures de ce penchant, marquées « Penchant du … »). Un seul nouveau plongeur rejoint le joueur à la fin de chaque expédition,
   même si plusieurs conditions ont été remplies : les autres attendent les expéditions suivantes. 5 niveaux de **Profondeur** (difficulté :
-  atteindre les Abysses à sa Profondeur la plus difficile débloque la suivante), un **bestiaire** à compléter.
+  gagner à sa Profondeur la plus difficile débloque la suivante), un **bestiaire** à compléter.
 - **Plongée du jour** 📅 : même départ et mêmes cartes pour tout le monde (chaque zone est tirée de la graine du jour, quels que soient
   les choix). Seul le premier essai est classé, par progression puis par points marqués ; les suivants se jouent hors classement.
   Le résultat se copie pour être partagé. Le jour change à minuit, heure locale. Elle a sa propre sauvegarde, comme l'expédition du tutoriel :
@@ -121,7 +122,7 @@ js/engine.js      règles du jeu, carte, plongées, score, boutique, événement
 js/ui.js          rendu et interactions
 js/debug.js       panneau ?debug=1 (texte du rapport dans js/rapport.js)
 js/version.js     version affichée, remplie au build
-scripts/          build et serveur local
+scripts/          build, serveur local et simulation d'équilibrage (simuler.js)
 tests/            tests du moteur et smoke test Playwright
 ```
 

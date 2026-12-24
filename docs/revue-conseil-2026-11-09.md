@@ -351,6 +351,9 @@ choix étant tirés au hasard.
 
 ### Ouvert
 
+Mise à jour du 24 décembre 2026 : la Tempête, les Poissons, les gardiens et les bugs QA qui changent les scores (Homard, Phoque sous
+Courant glacé, Fidèle, Sirène, Trèfle) sont traités, voir `docs/DECISIONS.md`. Le bot de simulation est maintenant dans `scripts/simuler.js`.
+
 - **La Tempête n'a aucun effet mesurable**. Avec `x = 1`, l'objectif n'est pas réduit, mais la condition reste sans mordant.
   Piste : qu'elle défausse aussi une créature du récif, ou qu'elle retire une créature de la main avant la pioche.
 - **Tout le reste des constats ci-dessus** : bugs QA, UX/UI, Poissons, Profondeurs 3 et 4, Remous, main de 7 avec 4 coraux,

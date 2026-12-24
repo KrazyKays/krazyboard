@@ -390,14 +390,14 @@ export function stepIndex(run, node) { return run.zone * (ROWS_PER_ZONE + 1) + n
 export function targetFor(run, node) {
   let t = BASE.zoneTargets[run.zone] * BASE.rowGrowth ** node.row;
   if (node.type === 'elite') t *= BASE.eliteX;
-  if (node.type === 'boss') t *= BASE.bossX[run.zone];
+  if (node.type === 'boss' && !run.tutorial) t *= BASE.bossX[run.zone];
   // Chaque condition baisse l'objectif à proportion de ce qu'elle coûte, sauf la condition
   // ajoutée par la Profondeur 5 (la dernière du gardien), qui doit rester une vraie difficulté.
   const conds = node.cond || [];
   for (const k of conds.slice(0, node.type === 'boss' && run.depth >= 5 ? -1 : undefined)) t *= condX(run, k);
   if (run.tutorial) t *= BASE.tutorialX;
-  if (run.depth >= 1) t *= 1.2;
-  if (run.depth >= 2 && (node.type === 'elite' || node.type === 'boss')) t *= 1.1;
+  if (run.depth >= 1) t *= 1.1;
+  if (run.depth >= 2 && (node.type === 'elite' || node.type === 'boss')) t *= 1.05;
   const mag = 10 ** Math.max(1, Math.floor(Math.log10(t)) - 1);
   return Math.round(t / mag) * mag;
 }
@@ -495,6 +495,7 @@ export function place(run, id, ci, slot) {
   const d = run.dive;
   const def = defOf(run, id);
   const fx = { ...def.place };
+  if (hasCond(run, 'glace')) delete fx.remous;
   if (inst(run, id).mut === 'veloce') fx.draw = (fx.draw || 0) + 1;
   const hasFx = Object.keys(fx).length > 0;
   d.hand.splice(d.hand.indexOf(id), 1);
@@ -607,7 +608,7 @@ export function scoreTide(run) {
     if (has(run, 'hamecon') && isFam(x, 'poisson')) p += 1;
     if (has(run, 'nasse') && isFam(x, 'crustace')) p += 3;
     if (has(run, 'algues') && x.def.sed) p += 3;
-    p *= k.eclatX?.(x) || 1;
+    p *= x.def.eclatX?.(x) || 1;
     x.pts = Math.max(0, p) * x.times;
   }
   for (const x of xs) {
@@ -720,6 +721,10 @@ export function launchTide(run) {
   d.phase = 'scored';
   if (d.score >= d.target) d.ended = 'win';
   else if (d.tide >= d.tidesMax) d.ended = 'lose';
+  // Tempête : elle emporte la créature qui a le plus d'Éclat (la première du récif à égalité).
+  const swept = !d.ended && hasCond(run, 'tempete') && res.xs.filter((x) => !out.devoured.has(x.id)).sort((a, b) => b.pts - a.pts)[0];
+  d.swept = swept ? swept.id : null;
+  if (swept) out.notes.push(`${CONDITIONS.tempete.emoji} La Tempête emporte ${swept.def.name}`);
   return d.last;
 }
 
@@ -734,6 +739,7 @@ export function nextTide(run) {
       const cell = b[s];
       if (!cell) continue;
       if (dev.has(cell.id)) { b[s] = null; continue; }
+      if (cell.id === d.swept) { b[s] = null; d.exhausted.push(cell.id); continue; }
       const i = inst(run, cell.id);
       const def = CREATURES[i.t];
       if (def.sed) { cell.lock = true; continue; }
@@ -762,6 +768,7 @@ export function surrender(run) {
   const d = run.dive;
   if (!d || d.phase !== 'place' || d.ended) return false;
   d.ended = 'lose';
+  d.abandoned = true;
   d.phase = 'scored';
   d.devoured = [];
   nextTide(run);
@@ -780,7 +787,7 @@ function finishDive(run) {
   // Repère pour le gardien : la meilleure marée de la dernière plongée.
   if (d.history.length) run.bestTide = Math.max(...d.history);
   let win = d.ended === 'win';
-  if (!win && has(run, 'trefle') && d.score >= d.target * 0.75) {
+  if (!win && !d.abandoned && has(run, 'trefle') && d.score >= d.target * 0.75) {
     win = true;
     run.artifacts = run.artifacts.filter((a) => a !== 'trefle');
     run.toast = '🍀 Le coquillage porte-bonheur se brise… mais la plongée est sauvée !';
@@ -857,7 +864,7 @@ export function mutationOffers(run, n) { return shuffle(run, Object.keys(MUTATIO
 // Parfois, une créature proposée est déjà mutée (de plus en plus souvent en descendant).
 function rollMuts(run, options) {
   const muts = {};
-  for (const t of options) if (rnd(run) < 0.1 + run.zone * 0.05) muts[t] = pick(run, Object.keys(MUTATIONS));
+  for (const t of options) if (rnd(run) < 0.1 + run.zone * 0.05) muts[t] = pick(run, Object.keys(MUTATIONS).filter((m) => m !== 'fidele' || usesLoyal({ t })));
   return muts;
 }
 export function artifactOffers(run, n) {
@@ -947,12 +954,16 @@ export function upgradeAmount(run, c) {
 }
 export const canMerge = (run) => run.bag.length > 6
   && run.bag.some((c) => !CREATURES[c.t].parasite && run.bag.some((o) => o !== c && o.t === c.t));
+// Revenir en main n'apporte rien à une créature qui reste sur le récif, s'épuise ou revient déjà.
+const usesLoyal = ({ t }) => !CREATURES[t].sed && !CREATURES[t].ephem && !CREATURES[t].loyal && !CREATURES[t].parasite;
 // Quelles créatures peut-on choisir pour cette action ?
 export function pickable(run, c, purpose) {
   const def = CREATURES[c.t];
   if (purpose === 'remove') return true;
   if (def.parasite) return false;
   if (purpose === 'merge') return run.bag.some((o) => o !== c && o.t === c.t);
+  // Sauf si tout le banc est dans ce cas : une récompense à attribuer ne doit jamais bloquer.
+  if (purpose === 'mutate' && run.pending.mut === 'fidele') return usesLoyal(c) || !run.bag.some(usesLoyal);
   return true;
 }
 export function chooseMutation(run, m) {
@@ -1006,7 +1017,7 @@ export function applyPick(run, id) {
       c.bonus += n; c.star++;
       run.toast = `${def.emoji} ${def.name} ★ : +${n} Éclat permanent.`;
     } else if (p.purpose === 'duplicate') {
-      addCreature(run, c.t, { bonus: c.bonus, star: c.star });
+      addCreature(run, c.t, { ...c, id: nid(run) });
       run.toast = `${def.emoji} ${def.name} est dupliqué !`;
     } else if (p.purpose === 'mutate') {
       if (p.cost) {

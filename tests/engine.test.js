@@ -49,3 +49,73 @@ test('le tutoriel suit sa carte imposée, de la première plongée au gardien', 
     [['dive'], ['event', 'shop'], ['elite', 'dive'], ['rest'], ['boss']],
   );
 });
+
+/** Place ces créatures sur le premier corail, dans l'ordre Surface, Flanc ➡, Fond, Flanc ⬅. */
+function plongeeAvec(creatures, cond = []) {
+  const run = E.newRun({ seed: 1, kit: { corals: ['table'], bag: creatures } });
+  const noeud = E.availableNodes(run)[0];
+  noeud.cond = cond;
+  E.enterNode(run, noeud.row, noeud.lane);
+  run.dive.target = Infinity;
+  const prises = [];
+  ['N', 'E', 'S', 'W'].slice(0, creatures.length).forEach((slot, i) => {
+    const id = run.dive.hand.find((h) => !prises.includes(h) && E.inst(run, h).t === creatures[i]);
+    if (id === undefined) return;
+    prises.push(id);
+    E.place(run, id, 0, slot);
+  });
+  return run;
+}
+
+test('Homard au Fond : tout son Éclat est doublé, bonus reçus compris', () => {
+  // Flanc ➡ : Crevette (+3 à ses voisins), Fond : Homard (5). (5 + 3) × 2 = 16
+  const run = plongeeAvec(['tortue', 'crevette', 'homard']);
+  assert.equal(E.scoreTide(run).byKey['0:S'].pts, 16);
+});
+
+test('Courant glacé : le Phoque ne rend aucun Remous', () => {
+  assert.equal(plongeeAvec(['phoque'], ['glace']).dive.remous, 0);
+  const sans = plongeeAvec(['phoque']);
+  assert.equal(sans.dive.remous, 3 + 1 + 1); // base, Masque de l'Exploratrice, Phoque
+});
+
+test('Tempête : la main et la créature au plus fort Éclat sont emportées, la seconde jusqu’à la fin de la plongée', () => {
+  const run = plongeeAvec(['tortue', 'sardine'], ['tempete']);
+  const tortue = run.dive.board[0].N.id;
+  E.launchTide(run);
+  E.nextTide(run);
+  assert.equal(run.dive.board[0].N, null);
+  assert.ok(run.dive.exhausted.includes(tortue));
+  assert.ok(E.inst(run, tortue)); // toujours dans le banc pour la plongée suivante
+});
+
+test('Fidèle n’est jamais proposée à une créature qui n’en tirerait rien', () => {
+  const run = E.newRun({ seed: 1, kit: { corals: ['table'], bag: ['tortue', 'squille', 'remora', 'crabe'] } });
+  run.pending = { purpose: 'mutate', mut: 'fidele' };
+  assert.deepEqual(
+    run.bag.filter((c) => E.pickable(run, c, 'mutate')).map((c) => c.t),
+    ['crabe'],
+  );
+  run.pending = { purpose: 'mutate', mut: 'echo' };
+  assert.equal(run.bag.filter((c) => E.pickable(run, c, 'mutate')).length, 4);
+});
+
+test('la Sirène duplique aussi la mutation, le Mult de fusion et la progression', () => {
+  const run = E.newRun({ seed: 1, kit: { corals: ['table'], bag: ['crabe'] } });
+  Object.assign(run.bag[0], { bonus: 2, mbonus: 1, star: 1, mut: 'echo' });
+  run.pending = { purpose: 'duplicate', then: null };
+  E.applyPick(run, run.bag[0].id);
+  const [original, copie] = run.bag;
+  assert.notEqual(copie.id, original.id);
+  assert.deepEqual({ ...copie, id: original.id }, original);
+});
+
+test('le Coquillage porte-bonheur ne sauve pas une plongée abandonnée', () => {
+  const run = plongeeAvec(['crabe']);
+  run.artifacts.push('trefle');
+  run.dive.target = 100;
+  run.dive.score = 90;
+  E.surrender(run);
+  assert.equal(run.oxygen, run.oxygenMax - 1);
+  assert.ok(run.artifacts.includes('trefle'));
+});

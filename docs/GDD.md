@@ -40,12 +40,8 @@ Roguelike solo de construction de banc (deck), au tour par tour, dans le navigat
 Dans cet ordre. Hors de cette liste, seuls les bugs passent avant la 1.0.
 - [x] **1. Téléphone** : lire une créature ou un corail avant de le prendre, boutons ≥ 44 px, « Touchez » au lieu de « Survolez », marges d'encoche, icône d'écran d'accueil.
 - [ ] **2. Équilibrage**
-  - Revérifier et corriger d'abord les bugs restants de `docs/revue-conseil-2026-11-09.md`, car ils changent les scores.
-  - Renforcer les Poissons et le Biologiste.
-  - La Tempête emporte aussi une créature du récif (effet exact à ajuster par simulation).
-  - Recalibrer les gardiens.
-  - Remplacer les Profondeurs 3 et 4 par des contraintes qui changent la façon de jouer : 2 ou 3 idées mesurées à soumettre au propriétaire.
-  - Débloquer la Profondeur suivante par une victoire, sans retirer celles déjà acquises.
+  - [x] Bugs de `docs/revue-conseil-2026-11-09.md` qui changent les scores, Poissons et Biologiste, Tempête, gardiens, Profondeur débloquée par une victoire.
+  - [ ] Remplacer les Profondeurs 3 et 4 par des contraintes qui changent la façon de jouer : 2 ou 3 idées mesurées à soumettre au propriétaire.
 - [ ] **3. Marée** : les coraux marquent l'un après l'autre (2-3 s), avec un effet qui monte jusqu'au total. « Rapide » et « Instantanée » restent.
 - [ ] **4. Son** : pose, score, combo, victoire ; les notes montent pendant le combo. Activé par défaut, volume et coupure dans les Options.
 - [ ] **5. Habillage** : cadres, fonds et effets.
