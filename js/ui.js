@@ -11,6 +11,14 @@ import { VOLUMES, jouer, reglerVolume } from './son.js';
 import { bulles } from './effets.js';
 import { VERSION } from './version.js';
 
+// PROTOTYPE jetable (?variant=A|B|C) : quelle disposition de la main sur téléphone ? À retirer après le verdict.
+const VARIANTES = { A: 'éventail (actuel)', B: 'vignettes + détail', C: 'liste, tout visible' };
+let varianteVoulue = new URLSearchParams(location.search).get('variant')?.toUpperCase();
+let carteLue = null; // variante B : la dernière carte touchée, à toute étape de la marée
+const varianteMain = () => (VARIANTES[varianteVoulue] && innerWidth <= 760 ? varianteVoulue : null);
+const barreVariante = (variante) => (variante ? `<div class="proto-barre"><button class="btn" data-action="variante" data-i="-1" aria-label="Variante précédente">◀</button>
+  <span>Main ${variante} : <b>${VARIANTES[variante]}</b></span><button class="btn" data-action="variante" data-i="1" aria-label="Variante suivante">▶</button></div>` : '');
+
 const app = document.getElementById('app');
 const fond = document.getElementById('fond');
 const SAVE_KEY = 'krazy-sea-run-v3';
@@ -469,17 +477,20 @@ function renderDive() {
   }
 
   // Main
+  const variante = varianteMain();
   const force = tutoForce();
   const hand = d.hand.map((id) => {
     const c = E.inst(r, id);
     const chosen = ui.remous && ui.rsel.includes(id);
     const locked = !!force && c.t !== force.t;
-    return creatureCard(c, { action: placing && !locked ? 'hand' : '', sel: !ui.remous && sel === id, pick: ui.remous, chosen, dim: locked });
+    return creatureCard(c, { action: placing && !locked ? 'hand' : variante === 'B' ? 'lire' : '', sel: !ui.remous && sel === id, pick: ui.remous, chosen, dim: locked });
   }).join('');
   const peek = E.has(r, 'lampe') && d.draw.length
     ? `<div class="peek">🔦 Prochaines : ${d.draw.slice(0, 3).map((id) => `<span data-tip="${esc(CREATURES[E.inst(r, id).t].name)}">${CREATURES[E.inst(r, id).t].emoji}</span>`).join(' ')}</div>` : '';
-  const handSec = `<section class="hand"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
-    <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div></section>`;
+  const lue = variante === 'B' && d.hand.includes(carteLue) ? E.inst(r, carteLue) : null;
+  const detail = variante !== 'B' ? '' : `<div class="proto-detail">${lue ? creatureCard(lue) : '<span class="muted">Touchez une créature pour lire son effet.</span>'}</div>`;
+  const handSec = `<section class="hand ${variante ? `proto-${variante}` : ''}"><div class="zone-label">Main <span class="muted">${d.hand.length} · pioche jusqu’à ${d.handSize} à chaque marée</span>${peek}</div>
+    <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div>${detail}</section>${barreVariante(variante)}`;
 
   app.innerHTML = `<div class="screen dive-screen ${plan ? 'playing' : ''}">${topbar()}${hud}${reef}<section class="actionbar">${bar}</section>${handSec}</div>`;
 }
@@ -1565,8 +1576,17 @@ const handlers = {
   },
   leave: () => E.backToMap(S.run),
 
+  variante: (el) => {
+    const v = Object.keys(VARIANTES);
+    varianteVoulue = v[(v.indexOf(varianteVoulue) + +el.dataset.i + v.length) % v.length];
+    const url = new URL(location.href);
+    url.searchParams.set('variant', varianteVoulue);
+    history.replaceState(null, '', url);
+  },
+  lire: (el) => { carteLue = +el.dataset.id; },
   hand: (el) => {
     const id = +el.dataset.id;
+    carteLue = id;
     if (S.ui.remous) {
       const a = S.ui.rsel;
       S.ui.rsel = a.includes(id) ? a.filter((x) => x !== id) : [...a, id];
@@ -1637,9 +1657,14 @@ function startDrag() {
   for (const s of app.querySelectorAll('.slot.movable')) if (s !== d.el) s.classList.add('swap');
 }
 
-function handDropIndex(x) {
+function handDropIndex(x, y) {
   const row = app.querySelector('.hand-row');
   const cards = [...row.querySelectorAll(':scope > .card')].filter((c) => c !== drag.el).map((c) => c.getBoundingClientRect());
+  if (varianteMain() === 'C' && cards.length) {
+    const index = cards.filter((c) => c.bottom < y || (c.top <= y && c.left + c.width / 2 < x)).length;
+    const c = cards[Math.min(index, cards.length - 1)];
+    return { index, markX: index < cards.length ? c.left - 3 : c.right + 3, top: c.top, height: c.height };
+  }
   const index = cards.filter((c) => c.left + c.width / 2 < x).length;
   const box = row.getBoundingClientRect();
   let markX = box.left + box.width / 2;
@@ -1660,7 +1685,7 @@ function trackDrop(x, y) {
   d.mark.hidden = true;
   // Toute la bande de la main compte, y compris au-delà de ses bords.
   if (!slot && y >= app.querySelector('.hand').getBoundingClientRect().top) {
-    const h = handDropIndex(x);
+    const h = handDropIndex(x, y);
     d.drop = { index: h.index };
     d.mark.hidden = false;
     Object.assign(d.mark.style, { left: `${h.markX}px`, top: `${h.top}px`, height: `${h.height}px` });
