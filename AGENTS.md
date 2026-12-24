@@ -30,7 +30,7 @@ js/
   debug.js          # panneau ?debug=1
   rapport.js        # texte du rapport de debug (pur)
   version.js        # 'dev' en local, hash du commit après le build
-scripts/            # build.js (dist/), serveur.js (serveur statique local)
+scripts/            # build.js (dist/), serveur.js (serveur statique local), simuler.js (bot d'équilibrage)
 tests/              # *.test.js (node --test) + e2e/ (Playwright)
 docs/               # GDD.md, DECISIONS.md, conseils/, revue-conseil-2026-11-09.md
 .github/workflows/deploy.yml
@@ -45,6 +45,7 @@ npm run build     # copie du jeu versionnée → dist/
 npm test          # node --test
 npm run e2e       # build, puis playwright test --trace off
 npm run lint      # eslint + prettier --check
+node scripts/simuler.js 130 --habitue   # taux de victoire par plongeur, ≈ 1 min chacun ; à relancer après tout changement d'équilibrage
 ```
 Avant chaque commit : `lint`, `test`, `build` doivent passer.
 `js/data.js`, `js/engine.js`, `js/ui.js`, `style.css` et `index.html` sont exclus de Prettier (`.prettierignore`), pas d'ESLint : garder leur style existant.

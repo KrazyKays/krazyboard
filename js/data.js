@@ -36,6 +36,7 @@ export const RARITY = {
 // Crochets de score (voir engine.js › scoreTide) :
 //   pre(x, B)    → avant le calcul : auras, silences, relances sur les voisins
 //   eclat(x, B)  → points d'Éclat supplémentaires
+//   eclatX(x)    → multiplicateur de tout son Éclat, bonus reçus compris
 //   mult(x, B)   → Mult ajouté au corail
 //   xmult(x, B)  → multiplicateur du Mult du corail
 //   after(x, B, out) → après la marée : croissance, perles, prédation…
@@ -56,7 +57,7 @@ export const CREATURES = {
   sardine: { name: 'Sardine', emoji: '🐟', fam: 'poisson', pts: 2, rar: 'c',
     text: '+2 Éclat par Sardine voisine.',
     eclat: (x) => 2 * x.nbs.filter((n) => n.t === 'sardine').length },
-  clown: { name: 'Poisson-clown', emoji: '🐠', fam: 'poisson', pts: 3, rar: 'c',
+  clown: { name: 'Poisson-clown', emoji: '🐠', fam: 'poisson', pts: 5, rar: 'c',
     text: '+6 Éclat sur une Anémone.',
     eclat: (x) => (x.coral.t === 'anemone' ? 6 : 0) },
   globe: { name: 'Poisson-globe', emoji: '🐡', fam: 'poisson', pts: 1, rar: 'c',
@@ -69,8 +70,8 @@ export const CREATURES = {
     text: 'Grandit : +2 Éclat permanent après chaque marée où il joue.',
     after: (x) => { x.inst.bonus += 2; } },
   lanterne: { name: 'Baudroie', emoji: '🏮', fam: 'poisson', pts: 2, rar: 'r',
-    text: '+1 Mult par créature restée en main.',
-    mult: (x, B) => B.handLeft },
+    text: '+2 Mult, et +1 par créature restée en main.',
+    mult: (x, B) => 2 + B.handLeft },
   manta: { name: 'Raie manta', emoji: '🪁', fam: 'poisson', pts: 3, rar: 'r',
     text: 'En Surface ⬆ : +4 Mult.',
     mult: (x) => (x.slot === 'N' ? 4 : 0) },
@@ -84,7 +85,7 @@ export const CREATURES = {
     pre: (x) => { for (const n of x.nbs) n.aura += 3; } },
   homard: { name: 'Homard', emoji: '🦞', fam: 'crustace', pts: 5, rar: 'u',
     text: 'Au Fond ⬇ : Éclat ×2.',
-    eclat: (x) => (x.slot === 'S' ? x.base : 0) },
+    eclatX: (x) => (x.slot === 'S' ? 2 : 1) },
   bernard: { name: "Bernard-l'ermite", emoji: '🐚', fam: 'crustace', pts: 2, rar: 'u',
     text: 'Grandit : +2 Éclat permanent après chaque marée où sa couronne est complète.',
     after: (x, B) => { if (B.full(x.ci)) x.inst.bonus += 2; } },
@@ -179,11 +180,11 @@ export const CREATURES = {
     eclat: (x, B) => 2 * B.bagFam('echino') },
 
   // ── Cycle du banc : pioche, défausse, retour en main ──
-  remora: { name: 'Rémora', emoji: '🧲', fam: 'poisson', pts: 3, rar: 'c', loyal: true,
+  remora: { name: 'Rémora', emoji: '🧲', fam: 'poisson', pts: 5, rar: 'c', loyal: true,
     text: 'Fidèle : revient en main après la marée.' },
   pilote: { name: 'Poisson-pilote', emoji: '🚩', fam: 'poisson', pts: 2, rar: 'u',
     text: 'Pose : piochez la créature de votre pioche qui a le plus d’Éclat de base.', place: { tutor: 1 } },
-  murene: { name: 'Murène', emoji: '🪱', fam: 'poisson', pts: 2, rar: 'u',
+  murene: { name: 'Murène', emoji: '🪱', fam: 'poisson', pts: 4, rar: 'u',
     text: '+1 Éclat par créature dans la défausse.',
     eclat: (x, B) => B.discardN },
   seiche: { name: 'Seiche', emoji: '🌫️', fam: 'mollusque', pts: 2, rar: 'u',
@@ -241,8 +242,8 @@ export const MUTATIONS = {
 // débloque un bonus (chaque palier remplace le précédent).
 export const ECOSYSTEMS = {
   poisson:   { name: 'Grand banc', tiers: [
-    { n: 4, eclat: 2, text: 'Chaque Poisson a +2 Éclat.' },
-    { n: 7, eclat: 5, text: 'Chaque Poisson a +5 Éclat.' }] },
+    { n: 4, eclat: 3, text: 'Chaque Poisson a +3 Éclat.' },
+    { n: 7, eclat: 4, mult: 2, text: 'Chaque Poisson a +4 Éclat et +2 Mult.' }] },
   crustace:  { name: 'Carapaces', tiers: [
     { n: 4, eclat: 2, text: 'Chaque Crustacé a +2 Éclat.' },
     { n: 7, eclat: 2, mult: 1, text: 'Chaque Crustacé a +2 Éclat et +1 Mult.' }] },
@@ -378,13 +379,13 @@ export const KEYWORDS = [
 // chaque condition pèse à peu près le même poids ; eliteX et bossX remontent le tout.
 // Le Kraken pèse bien plus lourd quand il n'y a que 2 coraux.
 export const CONDITIONS = {
-  kraken:   { name: 'Le Kraken', emoji: '🪢', x: (run) => (run.corals.length <= 2 ? 0.6 : 0.85), text: 'À chaque marée, 2 emplacements libres sont bloqués par des tentacules : un corail touché ne peut pas avoir de couronne complète.' },
-  tempete:  { name: 'La Tempête', emoji: '🌪️', x: 1, text: 'Après chaque marée, votre main est emportée (défaussée). Les créatures Fidèles reviennent quand même.' },
-  leviathan:{ name: 'Le Léviathan', emoji: '🐉', x: 0.63, text: 'Le corail qui marque le plus ne compte qu’à moitié.' },
-  glace:    { name: 'Courant glacé', emoji: '🧊', x: 0.8, text: 'Aucun Remous, et 1 créature de moins en main.' },
-  fantome:  { name: 'Banc fantôme', emoji: '👻', x: 0.64, text: 'Aucun bonus de Couronne (complète, Harmonie, Mosaïque).' },
-  pression: { name: 'Haute pression', emoji: '🌑', x: 0.91, text: 'Chaque corail a −1 Mult (minimum 1).' },
-  siphon:   { name: 'Le Siphon', emoji: '🕳️', x: 0.73, text: 'Une marée de moins.' },
+  kraken:   { name: 'Le Kraken', emoji: '🪢', x: (run) => (run.corals.length <= 2 ? 0.57 : 0.79), text: 'À chaque marée, 2 emplacements libres sont bloqués par des tentacules : un corail touché ne peut pas avoir de couronne complète.' },
+  tempete:  { name: 'La Tempête', emoji: '🌪️', x: 0.85, text: 'Après chaque marée, votre main est défaussée et la créature du récif au plus fort Éclat est emportée jusqu’à la fin de la plongée.' },
+  leviathan:{ name: 'Le Léviathan', emoji: '🐉', x: 0.65, text: 'Le corail qui marque le plus ne compte qu’à moitié.' },
+  glace:    { name: 'Courant glacé', emoji: '🧊', x: 0.84, text: 'Aucun Remous, même gagné en plongée, et 1 créature de moins en main.' },
+  fantome:  { name: 'Banc fantôme', emoji: '👻', x: 0.67, text: 'Aucun bonus de Couronne (complète, Harmonie, Mosaïque).' },
+  pression: { name: 'Haute pression', emoji: '🌑', x: 0.92, text: 'Chaque corail a −1 Mult (minimum 1).' },
+  siphon:   { name: 'Le Siphon', emoji: '🕳️', x: 0.77, text: 'Une marée de moins.' },
 };
 
 // ── Zones de l'expédition ───────────────────────────────────
@@ -433,11 +434,11 @@ export const DIVERS = {
   },
 };
 
-// ── Profondeurs (difficulté cumulative, débloquée en atteignant les Abysses) ─
+// ── Profondeurs (difficulté cumulative, débloquée en gagnant à la précédente) ─
 export const DEPTHS = [
   { name: 'Surface', text: 'Difficulté normale.' },
-  { name: 'Profondeur 1', text: 'Objectifs +20 %.' },
-  { name: 'Profondeur 2', text: '−1 Remous à chaque plongée, plongées périlleuses et gardiens +10 %.' },
+  { name: 'Profondeur 1', text: 'Objectifs +10 %.' },
+  { name: 'Profondeur 2', text: '−1 Remous à chaque plongée, plongées périlleuses et gardiens +5 %.' },
   { name: 'Profondeur 3', text: '−1 🫧 Oxygène maximum.' },
   { name: 'Profondeur 4', text: 'Prix du Comptoir +25 %.' },
   { name: 'Profondeur 5', text: 'Les gardiens ont une condition supplémentaire.' },
@@ -459,14 +460,13 @@ export const BASE = {
   // (recalibré par simulation avec la Marée montante : les plongées ordinaires doivent
   // pouvoir coûter de l'oxygène, et le gardien ne plus être un mur infranchissable)
   // (gros palier à chaque zone, car le gardien offre un nouveau corail).
-  // Repères du bot : plongées ~96/94/86 %, gardiens ~74/63/42 %, expéditions gagnées ~19 %.
-  // Bot plus fort de la revue du 09/11/2026 (docs/revue-conseil-2026-11-09.md), P0 et P2 :
-  // plongées 99/97/96 %, élites 78/71/60 %, gardiens 81/70/52 %, expéditions gagnées ~32 %.
+  // Bot « habitué » de scripts/simuler.js au 2026-12-24, P0 : plongées 100/99/98 %, périlleuses 87/79/70 %,
+  // gardiens 87/63/40 % au premier essai, expéditions gagnées 33 % avec l'Exploratrice (38 % en moyenne, 4 plongeurs).
   zoneTargets: [800, 2100, 5200], rowGrowth: 1.2,
   // Gardiens : un coefficient par zone (celui des Abysses tient compte de ses 2 conditions).
   // Ils compensent le `x` des conditions, qui baisse l'objectif (environ ×0,78 par condition en moyenne).
-  eliteX: 1.54, bossX: [1, 1.03, 1.12],
-  // Expédition du tutoriel : objectifs allégés pour que la première partie se gagne.
+  eliteX: 1.54, bossX: [1.25, 1.5, 1.45],
+  // Expédition du tutoriel : objectifs allégés, et gardien sans son coefficient, pour que la première partie se gagne.
   tutorialX: 0.5,
   // Marée montante : à chaque marée, un seul corail tiré au hasard (jamais le même deux fois de
   // suite) reçoit +risingMult Mult par marée déjà jouée. Mesuré par simulation contrefactuelle

@@ -652,7 +652,7 @@ const RULES = `
   <li><b>Parasites</b> ☣️ : ces cartes encombrent votre banc. Relâchez-les au comptoir, ou faites-les manger par un Orque ou un Labre.</li></ul>
   <h4>Roguelike</h4><p>🫧 <b>Oxygène</b> : une plongée ratée vous en coûte 1 ; à zéro, l’expédition s’arrête. Rater un gardien en coûte ${BASE.bossRetryCost} pour une seule seconde chance, à condition qu’il vous en reste au moins 1 ensuite ; sinon l’expédition prend fin. Vaincre un gardien rend 1 🫧.
   Les marées non utilisées rapportent des perles. Certaines créatures <b>grandissent</b> ou en <b>dévorent</b> d’autres, et ces changements sont permanents.
-  Atteindre les Abysses débloque une <b>Profondeur</b> plus difficile.
+  Gagner une expédition à votre <b>Profondeur</b> la plus difficile débloque la suivante.
   🌊 <b>Marée montante</b> : à partir de la deuxième marée, la mer monte sur un corail tiré au hasard, jamais le même deux fois de suite : il gagne +${BASE.risingMult} Mult par marée déjà jouée. Une plongée sans espoir ? 🏳️ <b>Remonter</b> l’abandonne (elle compte comme ratée).</p>
   <h4>Astuces</h4><p>${parGeste('Survolez une carte', 'Touchez une carte proposée ou une mini-carte')} pour lire la définition de ses mots-clés et voir les cartes qu’elle cite, comme la forme éclose d’un Œuf de requin.
   Le bandeau en haut d’une carte indique son type : 🐾 créature, 🪸 corail, 🏺 artefact ou 🧬 mutation.
@@ -1015,7 +1015,7 @@ const TIPS = [
     text: `À chaque marée, la mer monte sur ${fl(0, 'un de vos coraux')}, tiré au hasard : il gagne <b>+${BASE.risingMult} Mult</b> par marée déjà jouée, s'il porte des créatures. Elle change de corail à chaque marée : posez-y vos meilleures créatures. Une plongée perdue d'avance ? 🏳️ <b>Remonter</b> l'abandonne (elle compte comme ratée).`,
     focus: ['.surge-tag'] },
   { id: 'remous', title: 'Le Remous 🌀', target: '[data-action="remous"]', when: (r) => placing(r) && r.dive.tide >= 2 && r.dive.remous > 0,
-    text: `Une main qui ne vous plaît pas ? Le <b>Remous</b> renvoie les créatures choisies dans la pioche et vous en donne autant de nouvelles. Vous n'en avez que quelques-uns par plongée.` },
+    text: `Une main qui ne vous plaît pas ? Le <b>Remous</b> défausse les créatures choisies et vous en fait piocher autant. Vous n'en avez que quelques-uns par plongée.` },
   // Entre les plongées
   { id: 'oxygen', title: 'L’oxygène 🫧', target: '.o2', when: (r) => r.oxygen < r.oxygenMax && r.phase !== 'end',
     text: `Une plongée ratée coûte 1 bulle d'<b>oxygène</b>. À zéro, l'expédition s'arrête. Rater un gardien en coûte ${BASE.bossRetryCost} pour une seconde chance, s'il vous en reste assez ; sinon, l'expédition prend fin. Le comptoir, la nurserie et chaque gardien vaincu en rendent.` },
@@ -1420,12 +1420,11 @@ function guardSave(key, what, text, go) {
 function afterAction() {
   const r = S.run;
   if (!r || S.tuto) return;
-  // Atteindre les Abysses à sa Profondeur la plus difficile débloque la suivante.
-  if (!r.tutorial && r.zone >= 2 && r.depth === meta.depth && meta.depth < DEPTHS.length - 1 && !r.depthUnlocked) {
+  // Gagner à sa Profondeur la plus difficile débloque la suivante (annoncé sur l'écran de fin).
+  if (!r.tutorial && r.end?.win && r.depth === meta.depth && meta.depth < DEPTHS.length - 1 && !r.depthUnlocked) {
     r.depthUnlocked = true;
     meta.depth++;
     saveMeta();
-    r.toast = `${r.toast ? `${r.toast} ` : ''}🔓 ${DEPTHS[meta.depth].name} débloquée !`;
   }
   if (r.bosses > lastBosses) { meta.bosses += r.bosses - lastBosses; lastBosses = r.bosses; saveMeta(); }
   meta.bestZone = Math.max(meta.bestZone, r.zone);
