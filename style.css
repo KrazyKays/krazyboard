@@ -579,7 +579,7 @@ body.dragging .card[data-action]:hover { transform: none; }
 .seg button:hover { background: rgba(255,255,255,.12); }
 .seg button[aria-checked="true"] { background: var(--accent); color: #022; font-weight: 600; }
 
-/* PROTOTYPE jetable (?variant=A|B|C) : dispositions de la main sur téléphone. À retirer après le verdict. */
+/* PROTOTYPE jetable (?variant=A|B|C|D) : dispositions de la main sur téléphone. À retirer après le verdict. */
 .proto-barre { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 6px 12px calc(6px + var(--safe-bottom)); background: #3b2a05; border-top: 2px solid var(--accent2); font-size: .9rem; }
 .dive-screen:has(.proto-barre) { padding-bottom: 60px; }
@@ -610,3 +610,23 @@ body.dragging .card[data-action]:hover { transform: none; }
 :is(.proto-detail, .proto-C .hand-row) > .card .c-fam { position: absolute; top: 3px; right: 5px; }
 :is(.proto-detail, .proto-C .hand-row) > .card .c-nm { grid-area: 1 / 2; margin: 4px 18px 1px 0; }
 :is(.proto-detail, .proto-C .hand-row) > .card .c-tx { grid-area: 2 / 2; }
+/* D : C avec le récif et les boutons toujours à l'écran ; seule la liste défile. On glisse une carte par son illustration, on défile par son texte. */
+.dive-screen:has(.proto-D) { height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom)); min-height: 560px; gap: 4px; }
+.dive-screen:has(.proto-D):has(.reef-row.two) { min-height: 750px; }
+.proto-D .zone-label:not(:has(.peek)) { display: none; }
+.dive-screen:has(.proto-D) .topbar { flex-wrap: nowrap; gap: 4px; padding: 2px 6px; }
+.dive-screen:has(.proto-D) .topbar .btn { padding: 2px 6px; white-space: nowrap; }
+.dive-screen:has(.proto-D) :is(.tb-l, .arts) { display: none; }
+.dive-screen:has(.proto-D) .hud { padding-top: 3px; padding-bottom: 3px; gap: 2px 12px; }
+.dive-screen:has(.proto-D) .h-c { display: grid; align-items: center; }
+.dive-screen:has(.proto-D) .h-c > * { grid-area: 1 / 1; margin: 0; }
+.dive-screen:has(.proto-D) .h-c .bar { height: 22px; }
+.dive-screen:has(.proto-D) .h-c .sc { position: relative; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.dive-screen:has(.proto-D) .reef { padding: 2px 0; }
+.dive-screen:has(.proto-D) .actionbar { padding-top: 3px; padding-bottom: 3px; }
+.dive-screen:has(.proto-D) .actionbar .btn:not(.big) { padding: 4px 8px; }
+.dive-screen:has(.proto-D) .actionbar .big { flex: 1 0 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.proto-D { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.proto-D .hand-row { flex: 1; overflow-y: auto; overscroll-behavior: contain; align-content: start; grid-auto-rows: max-content; padding: 3px; margin: 0 -3px; container-type: normal; }
+.dive-screen:not(:has(.reef-row.two)) .proto-D .hand-row > .card { font-size: 15.5px; }
+.proto-D .hand-row > .card :is(.c-top, .c-em) { touch-action: none; }
