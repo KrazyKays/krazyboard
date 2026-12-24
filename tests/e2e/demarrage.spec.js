@@ -116,8 +116,12 @@ async function preparerMaree(page, objectif) {
   await page.goto('./?debug');
   await page.locator('[data-action=newrun]').click();
   await page.locator('[data-action=tipsoff]').click();
+  await poserMaree(page, objectif);
+}
+async function poserMaree(page, objectif) {
   await page.evaluate((cible) => {
     const { S, E } = window;
+    S.screen = 'game';
     const run = E.newRun({ seed: 1, kit: { corals: ['table', 'cerveau'], bag: Array(8).fill('crabe') } });
     const noeud = E.availableNodes(run)[0];
     E.enterNode(run, noeud.row, noeud.lane);
@@ -161,4 +165,28 @@ test('vitesse « Instantanée » : le résultat s’affiche aussitôt', async ({
   await page.locator('.options [data-action=closemodal]').click();
   await page.locator('[data-action=launch]').click();
   await expect(page.locator('[data-action=next]')).toHaveText('Marée suivante →', { timeout: 300 });
+});
+
+test('sons : la marée joue des notes et la victoire, « Coupé » les arrête et reste réglé', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.notes = 0;
+    const { start } = OscillatorNode.prototype;
+    OscillatorNode.prototype.start = function (...a) {
+      window.notes++;
+      return start.apply(this, a);
+    };
+  });
+  await preparerMaree(page, 50);
+  await page.locator('[data-action=launch]').click();
+  await expect(page.locator('[data-action=next]')).toContainText('Objectif atteint', { timeout: 5000 });
+  // 6 créatures, 2 coraux (3 notes chacun), 4 notes de victoire
+  expect(await page.evaluate(() => window.notes)).toBe(16);
+
+  await page.locator('[data-action=options]').first().click();
+  await page.locator('[data-action=volume][data-v=off]').click();
+  await page.reload(); // remet aussi le compteur à zéro
+  await poserMaree(page, 50);
+  await page.locator('[data-action=launch]').click();
+  await expect(page.locator('[data-action=next]')).toContainText('Objectif atteint', { timeout: 5000 });
+  expect(await page.evaluate(() => window.notes)).toBe(0);
 });
