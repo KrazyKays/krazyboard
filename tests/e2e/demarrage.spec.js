@@ -195,6 +195,7 @@ test('sons : la marée joue des notes et la victoire, « Coupé » les arrête e
   await page.locator('[data-action=wipeask]').click();
   await page.locator('[data-action=wipeok]').click();
   await poserMaree(page, 50);
+  await page.locator('[data-action=tipsoff]').click(); // les Découvertes reviennent aussi
   await page.locator('[data-action=launch]').click();
   await expect(page.locator('[data-action=next]')).toContainText('Objectif atteint', { timeout: 5000 });
   expect(await page.evaluate(() => window.notes)).toBe(16);
