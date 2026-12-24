@@ -121,7 +121,7 @@ style.css         styles
 manifest.webmanifest, icones/   installation sur l'écran d'accueil
 js/data.js        créatures, coraux, mutations, écosystèmes, artefacts, conditions, plongeurs, objectifs (tout l'équilibrage)
 js/engine.js      règles du jeu, carte, plongées, score, boutique, événements (sans affichage)
-js/ui.js          rendu et interactions
+js/ui.js          rendu et interactions (animation de la marée minutée dans js/maree.js)
 js/debug.js       panneau ?debug=1 (texte du rapport dans js/rapport.js)
 js/version.js     version affichée, remplie au build
 scripts/          build, serveur local et simulation d'équilibrage (simuler.js)

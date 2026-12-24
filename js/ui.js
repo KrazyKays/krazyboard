@@ -6,6 +6,7 @@ import {
   CONDITIONS, ZONES, NODE_TYPES, DIVERS, DEPTHS, ROWS_PER_ZONE, MUTATIONS, BASE, CARD_TYPES, KEYWORDS, GLOSS_CATS,
 } from './data.js';
 import * as E from './engine.js';
+import { RETARD_SCORE, deroule, totalA } from './maree.js';
 import { VERSION } from './version.js';
 
 const app = document.getElementById('app');
@@ -45,7 +46,6 @@ const ANIM_SPEEDS = { normal: { name: 'Normale', k: 1 }, fast: { name: 'Rapide',
 const animK = () => (ANIM_SPEEDS[meta.animSpeed] || ANIM_SPEEDS.normal).k;
 function applyAnimSpeed() {
   document.documentElement.style.setProperty('--as', animK());
-  document.documentElement.classList.toggle('anim-off', animK() === 0);
 }
 applyAnimSpeed();
 
@@ -344,6 +344,10 @@ function renderDive() {
   const r = S.run; const d = r.dive; const ui = S.ui;
   const placing = d.phase === 'place';
   const info = placing ? E.scoreTide(r) : d.last;
+  // Marée animée : moment où chaque corail, puis chaque artefact, marque (voir playTide).
+  const plan = S.anim ? deroule(d.last) : null;
+  const beats = plan ? Object.fromEntries(plan.coraux.map((c) => [c.ci, c])) : {};
+  const delay = (ms) => `animation-delay:calc(${Math.round(ms)}ms * var(--as))`;
   const node = E.nodeAt(r, r.pos.row, r.pos.lane);
   const title = d.type === 'boss' ? `🛡️ Gardien${d.retry ? ' · seconde chance' : ''}` : d.type === 'elite' ? '💀 Plongée périlleuse' : '🐟 Plongée';
 
@@ -363,8 +367,8 @@ function renderDive() {
     <div class="h-l"><div class="dname">${title} <span class="muted">· rangée ${node.row + 1}</span></div>
       <div class="conds ${chips > 3 ? 'dense' : ''}">${d.cond.map(condChip).join('')}${territory}${ecoChips(r, true) || (d.cond.length || territory ? '' : '<span class="muted">Aucune condition</span>')}</div></div>
     <div class="h-c">
-      <div class="bar"><div class="fill ${d.score >= d.target ? 'ok' : ''}" style="width:${pct}%"></div><div class="ghost" style="left:${pct}%;width:${proj}%"></div></div>
-      <div class="sc"><b data-count="${d.score}">${fmt(d.score)}</b> / ${fmt(d.target)}${placing && info.total ? ` <span class="proj">+${fmt(info.total)}</span>` : ''}</div>
+      <div class="bar"><div class="fill ${d.score >= d.target && !plan ? 'ok' : ''}" style="width:${pct}%"></div><div class="ghost" style="left:${pct}%;width:${proj}%"></div></div>
+      <div class="sc"><b>${fmt(d.score)}</b> / ${fmt(d.target)}${placing && info.total ? ` <span class="proj">+${fmt(info.total)}</span>` : ''}</div>
     </div>
     <div class="h-r"><div class="tides" data-tip="Marées : nombre de fois où votre récif marque">${tides}</div>
       <div class="stats"><span data-tip="Remous : défaussez des créatures de votre main pour en piocher autant">🌀 ${d.remous}</span>
@@ -387,7 +391,7 @@ function renderDive() {
       const can = placing && !cell.lock && !tutoForce();
       return `<div class="slot s-${s} full ${can ? 'movable' : ''} ${bridged(ci, s) ? 'bridged' : ''}" style="--fam:${F.color}" ${can ? `data-action="unplace" data-ci="${ci}" data-s="${s}"` : ''} data-zoom>
         ${zoomTpl(creatureCard(c))}<span class="em">${def.emoji}</span><span class="nm">${def.name}${c.star ? ' ★' : ''}</span>
-        <span class="pts ${!placing ? 'pop' : ''}" style="animation-delay:calc(${ci * 0.35}s * var(--as, 1))">${fmt(bk.pts || 0)}</span>${badges}</div>`;
+        <span class="pts ${beats[ci] ? 'pop' : ''}" ${beats[ci] ? `style="${delay(beats[ci].t)}"` : ''}>${fmt(bk.pts || 0)}</span>${badges}</div>`;
     }
     if (E.isBlocked(r, ci, s)) {
       const kr = d.blocked.includes(key);
@@ -413,13 +417,14 @@ function renderDive() {
     const surge = ci === d.surge && E.surgeMult(r) > 0
       ? `<div class="surge-tag" data-tip="${esc(`🌊 Marée montante — La mer monte sur ce corail à cette marée : +${E.surgeMult(r)} Mult s’il porte des créatures (+${BASE.risingMult} par marée déjà jouée). | À chaque marée, elle choisit un autre corail.`)}">🌊 +${E.surgeMult(r)}M</div>` : '';
     return `<div class="coral-wrap ${bridge ? 'has-bridge' : ''}"><div class="coral ${surge ? 'surged' : ''}" style="--fam:${k.color}">
+      ${beats[ci] ? `<div class="wave" style="--pow:${beats[ci].rang};${delay(beats[ci].t + RETARD_SCORE)}"></div>` : ''}
       ${slotHTML(ci, 'N')}${slotHTML(ci, 'W')}
       <div class="core" data-zoom>${zoomTpl(coralCard(c.t, { lvl: c.lvl }))}<div class="em">${k.emoji}</div><div class="nm">${k.name}</div><div class="mb">Mult ${k.mult + c.lvl}</div>${surge}</div>
       ${slotHTML(ci, 'E')}${slotHTML(ci, 'S')}
       <div class="crowns tl">${crownB}</div><div class="crowns tr">${otherB}</div>
       ${bridge}
     </div>
-    <div class="formula ${ci2.halved ? 'halved' : ''} ${!placing ? 'pop' : ''}" style="animation-delay:calc(${ci * 0.35 + 0.15}s * var(--as, 1))">
+    <div class="formula ${ci2.halved ? 'halved' : ''} ${beats[ci] ? 'pop' : ''}" ${beats[ci] ? `style="--pow:${beats[ci].rang};${delay(beats[ci].t + RETARD_SCORE)}"` : ''}>
       <span class="ecl" data-tip="Éclat : somme des créatures">${fmt(ci2.eclat)}</span> × <span class="mlt" data-tip="Mult total">${ci2.multTot}</span> = <b>${fmt(ci2.score)}</b>
       ${ci2.halved ? `<span class="ign" data-tip="${esc(`${CONDITIONS.leviathan.name} — ${CONDITIONS.leviathan.text}`)}">🐉 ÷2</span>` : ''}
     </div></div>`;
@@ -443,9 +448,10 @@ function renderDive() {
     }
   } else {
     const L = d.last;
-    const notes = L.notes.length ? `<span class="notes">${L.notes.map(esc).join(' · ')}</span>` : '';
-    const label = d.ended === 'win' ? '🎉 Objectif atteint ! Remonter' : d.ended === 'lose' ? 'Fin de la plongée' : 'Marée suivante →';
-    bar = `<div class="msg">Marée ${L.tide} : <b class="tide-total" data-count="${L.total}">+${fmt(L.total)}</b>${L.factors.length ? ` <span class="badge">${L.factors.join(' · ')}</span>` : ''}${notes}</div>
+    const notes = L.notes.length ? `<span class="notes ${plan ? 'wait' : ''}">${L.notes.map(esc).join(' · ')}</span>` : '';
+    // Pendant l'animation, le bouton ne dévoile pas l'issue : l'appui affiche tout de suite le résultat.
+    const label = plan ? 'Passer ⏩' : d.ended === 'win' ? '🎉 Objectif atteint ! Remonter' : d.ended === 'lose' ? 'Fin de la plongée' : 'Marée suivante →';
+    bar = `<div class="msg">Marée ${L.tide} : <b class="tide-total">+${fmt(L.total)}</b>${L.factors.map((f, i) => ` <span class="badge ${plan ? 'pop' : ''}" ${plan ? `style="${delay(plan.facteurs[i])}"` : ''}>${f}</span>`).join('')}${notes}</div>
       <button class="btn primary big" data-action="next">${label}</button>`;
   }
 
@@ -463,7 +469,7 @@ function renderDive() {
     <div class="hand-row" style="--n:${d.hand.length}">${hand || '<div class="empty-note">Main vide.</div>'}</div></section>`;
 
   const zoneBg = ZONES[r.zone].bg;
-  app.innerHTML = `<div class="screen dive-screen" style="--z1:${zoneBg[0]};--z2:${zoneBg[1]}">${topbar()}${hud}${reef}<section class="actionbar">${bar}</section>${handSec}</div>`;
+  app.innerHTML = `<div class="screen dive-screen ${plan ? 'playing' : ''}" style="--z1:${zoneBg[0]};--z2:${zoneBg[1]}">${topbar()}${hud}${reef}<section class="actionbar">${bar}</section>${handSec}</div>`;
 }
 
 // ── Récompense ──────────────────────────────────────────────
@@ -716,7 +722,7 @@ function optionsHTML() {
   return `<div class="modal-bg" data-action="closemodal"><div class="modal options" data-stop>
     <h2>⚙ Options</h2>
     <h3>Animations</h3>
-    <div class="opt-list">${optChoice('⏩ Vitesse', 'Apparition des scores et décompte du total à la fin d’une marée.', 'animspeed', meta.animSpeed,
+    <div class="opt-list">${optChoice('⏩ Vitesse', 'Les coraux marquent l’un après l’autre, jusqu’au total. Un appui pendant la marée affiche le résultat.', 'animspeed', meta.animSpeed,
       Object.fromEntries(Object.entries(ANIM_SPEEDS).map(([k, v]) => [k, v.name])))}</div>
     <h3>Infobulles</h3>
     ${noHover() ? '' : `<div class="opt-list">${optChoice('🖱️ Affichage', TIP_MODE_TEXT[meta.tipMode] || TIP_MODE_TEXT.instant, 'tipmode', meta.tipMode, TIP_MODES)}</div>`}
@@ -1356,34 +1362,46 @@ function keyboardReady(sig) {
 function render() {
   const sig = app.contains(document.activeElement) ? focusSig(document.activeElement) : null;
   hideHover();
+  cancelAnimationFrame(tideRaf);
+  tideRaf = 0;
   const r = S.run;
   if (S.tuto && r) advanceTuto();
   if (S.screen === 'title' || !r) renderTitle();
   else ({ draft: renderDraft, map: renderMap, dive: renderDive, reward: renderReward, shop: renderShop, event: renderEvent, rest: renderRest, end: renderEnd })[r.phase]();
   const m = modalHTML();
   if (m) app.insertAdjacentHTML('beforeend', m);
+  else if (S.anim) playTide(); // les bulles attendent la fin de la marée
   else if (S.tuto) renderTuto();
   else renderTip();
-  if (S.anim) { S.anim = false; animateCounts(); }
+  S.anim = false;
   trackSeen();
   save();
   keyboardReady(sig);
   if (DEBUG) Object.assign(window, { S, E, render });
 }
 
-function animateCounts() {
-  const dur = 900 * animK();
-  if (!dur) return; // le total est déjà écrit en entier
-  for (const el of app.querySelectorAll('.tide-total[data-count]')) {
-    const to = +el.dataset.count;
-    const t0 = performance.now();
-    const step = (t) => {
-      const k = Math.min(1, (t - t0) / dur);
-      el.textContent = `+${fmt(to * (1 - (1 - k) ** 3))}`;
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
+// Marée en cours d'animation. Tout nouveau rendu l'arrête et affiche le résultat complet.
+let tideRaf = 0;
+function playTide() {
+  const { dive } = S.run;
+  const plan = deroule(dive.last);
+  const before = dive.score - dive.last.total;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (q) => app.querySelector(q);
+  const [total, score, fill, side] = [$('.tide-total'), $('.hud .sc b'), $('.hud .fill'), $('.h-c')];
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = Math.max(0, now - t0) / animK();
+    if (t >= plan.fin) { render(); return; }
+    const n = totalA(plan, t);
+    total.textContent = `+${fmt(n)}`;
+    if (!still) total.style.transform = `scale(${1 + 0.4 * n / (dive.last.total || 1)})`;
+    score.textContent = fmt(before + n);
+    fill.style.width = `${Math.min(100, (before + n) / dive.target * 100)}%`;
+    side.classList.toggle('won', before + n >= dive.target);
+    tideRaf = requestAnimationFrame(step);
+  };
+  step(t0);
 }
 
 // ── Suivi méta ──────────────────────────────────────────────
@@ -1535,7 +1553,7 @@ const handlers = {
   remous: () => { S.ui = { sel: null, remous: true, rsel: [] }; },
   remouscancel: () => resetUI(),
   remousok: () => { E.doRemous(S.run, S.ui.rsel); resetUI(); },
-  launch: () => { if (E.launchTide(S.run)) { resetUI(); S.run.toast = null; S.anim = true; } },
+  launch: () => { if (E.launchTide(S.run)) { resetUI(); S.run.toast = null; S.anim = animK() > 0 && E.boardCount(S.run) > 0; } },
   next: () => { S.run.toast = null; E.nextTide(S.run); resetUI(); },
 
   draft: (el) => E.draftChoose(S.run, el.dataset.id),
@@ -1687,6 +1705,7 @@ document.addEventListener('pointercancel', () => {
 
 app.addEventListener('click', (ev) => {
   if (swallowClick) return;
+  if (tideRaf) { render(); return; }
   const el = ev.target.closest('[data-action]');
   if (!el || (el.classList.contains('modal-bg') && ev.target.closest('[data-stop]'))) {
     // Sans survol (écran tactile) ou en mode « Au clic », toucher une pastille ou une carte affiche sa bulle.
@@ -1719,6 +1738,6 @@ document.addEventListener('keydown', (ev) => {
   render();
 });
 
-window.addEventListener('resize', () => { endDrag(); render(); });
+window.addEventListener('resize', () => { endDrag(); if (!tideRaf) render(); });
 
 render();

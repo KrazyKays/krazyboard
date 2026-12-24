@@ -110,3 +110,55 @@ test('?debug=1 : une erreur s’affiche et se retrouve dans le rapport copié', 
   expect(erreurs).toEqual(['essai']); // l'erreur provoquée, et rien d'autre
   erreurs = [];
 });
+
+/** Ouvre une plongée avec 4 créatures posées sur le premier corail et 2 sur le second. */
+async function preparerMaree(page, objectif) {
+  await page.goto('./?debug');
+  await page.locator('[data-action=newrun]').click();
+  await page.locator('[data-action=tipsoff]').click();
+  await page.evaluate((cible) => {
+    const { S, E } = window;
+    const run = E.newRun({ seed: 1, kit: { corals: ['table', 'cerveau'], bag: Array(8).fill('crabe') } });
+    const noeud = E.availableNodes(run)[0];
+    E.enterNode(run, noeud.row, noeud.lane);
+    run.dive.target = cible;
+    for (const [ci, s] of ['0N', '0E', '0S', '0W', '1N', '1S']) E.place(run, run.dive.hand[0], +ci, s);
+    S.run = run;
+    window.render();
+  }, objectif);
+}
+
+test('la marée fait monter le total corail par corail, puis dévoile l’issue', async ({ page }, testInfo) => {
+  await preparerMaree(page, 50);
+  await page.locator('[data-action=launch]').click();
+  const bouton = page.locator('[data-action=next]');
+  await expect(bouton).toHaveText('Passer ⏩');
+  await expect(page.locator('.wave')).toHaveCount(2);
+  await expect(page.locator('.fill.ok')).toHaveCount(0);
+  await page.waitForTimeout(900);
+  await capture(page, testInfo, 'maree');
+  await expect(bouton).toContainText('Objectif atteint', { timeout: 5000 });
+  await expect(page.locator('.wave')).toHaveCount(0);
+  await expect(page.locator('.fill.ok')).toHaveCount(1);
+  const total = await page.evaluate(() => window.S.run.dive.last.total);
+  expect((await page.locator('.tide-total').textContent()).replace(/\D/g, '')).toBe(String(total));
+});
+
+test('un appui pendant la marée affiche le résultat sans passer à la suivante', async ({ page }) => {
+  await preparerMaree(page, 1e6);
+  await page.locator('[data-action=launch]').click();
+  await page.locator('[data-action=next]').click();
+  await expect(page.locator('[data-action=next]')).toHaveText('Marée suivante →');
+  expect(await page.evaluate(() => window.S.run.dive.phase)).toBe('scored');
+  await page.locator('[data-action=next]').click();
+  expect(await page.evaluate(() => window.S.run.dive.tide)).toBe(2);
+});
+
+test('vitesse « Instantanée » : le résultat s’affiche aussitôt', async ({ page }) => {
+  await preparerMaree(page, 1e6);
+  await page.locator('[data-action=options]').first().click();
+  await page.locator('[data-action=animspeed][data-v=off]').click();
+  await page.locator('.options [data-action=closemodal]').click();
+  await page.locator('[data-action=launch]').click();
+  await expect(page.locator('[data-action=next]')).toHaveText('Marée suivante →', { timeout: 300 });
+});

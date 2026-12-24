@@ -259,16 +259,32 @@ h2, h3, p { margin: 0; }
 .bv.x { background: var(--accent2); color: #222; }
 .crown.neg .bv { background: var(--bad); color: #fff; }
 .reef-row.dense .cn { display: none; }
-.pop { animation: pop calc(.5s * var(--as, 1)) both; }
-.anim-off .pop { animation: none; }
-@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+.pop { animation: pop calc(.5s * var(--as)) both; }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(calc(1.25 + var(--pow, 0) * .08)); opacity: 1; } 100% { transform: scale(1); } }
+/* Marée : une onde part du corail qui marque, plus forte à chaque corail (--pow : 0 à 3) */
+.wave { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 3; opacity: 0;
+  border: calc(3px + var(--pow) * 2px) solid var(--fam); box-shadow: 0 0 calc(12px + var(--pow) * 10px) var(--fam), inset 0 0 calc(12px + var(--pow) * 10px) var(--fam);
+  animation: wave calc(.6s * var(--as)) ease-out both; }
+@keyframes wave { 0% { transform: scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.playing .fill { transition: none; }
+.playing .tide-total { margin-right: 1em; }
+.notes.wait { visibility: hidden; }
+.h-c.won .fill { background: var(--accent); }
+.h-c.won .bar { animation: won calc(.5s * var(--as)) ease-out; }
+.h-c.won .sc b { color: var(--accent); }
+@keyframes won { 0% { box-shadow: 0 0 0 0 var(--accent); } 100% { box-shadow: 0 0 0 14px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .pop { animation-name: appear; }
+  .wave, .h-c.won .bar { animation: none; }
+}
+@keyframes appear { from { opacity: 0; } }
 
 /* Barre d'action */
 .actionbar { flex: none; min-height: 44px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center;
   background: rgba(2,26,46,.92); border: 1px solid var(--accent); border-radius: 12px; padding: 4px 12px; font-size: .92rem; }
 .actionbar .msg { flex: 1 1 280px; }
 .actionbar .btn:not(.big) { padding: 4px 12px; }
-.tide-total { font-size: 1.25rem; color: var(--accent2); }
+.tide-total { display: inline-block; transform-origin: left center; font-size: 1.25rem; color: var(--accent2); }
 .notes { display: inline; font-size: .82rem; color: #cfe7f5; margin-left: 6px; }
 .badge { background: var(--accent2); color: #222; border-radius: 99px; padding: 1px 8px; font-size: .8rem; font-weight: 700; }
 .glow { color: var(--accent); font-weight: 700; }
