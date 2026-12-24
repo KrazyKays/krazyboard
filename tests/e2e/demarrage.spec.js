@@ -301,6 +301,15 @@ test('cartes : les noms du Bestiaire et les textes des créatures tiennent en en
   );
   expect(nomsRognes).toEqual([]);
   await expect(page.locator('.modal > [data-action=closemodal]')).toBeInViewport();
+  // La barre d'adresse qui se replie (resize) ne ramène pas la liste en haut.
+  const [avant, apres] = await page.evaluate(() => {
+    document.querySelector('.modal').scrollTop = 300;
+    const position = document.querySelector('.modal').scrollTop;
+    window.dispatchEvent(new Event('resize'));
+    return [position, document.querySelector('.modal').scrollTop];
+  });
+  if (testInfo.project.name !== 'desktop') expect(avant).toBe(300);
+  expect(apres).toBe(avant);
   await page.locator('.modal > [data-action=closemodal]').click();
   await page.locator('[data-action=newrun]').click();
   const textesCoupes = await page.evaluate((liste) => {

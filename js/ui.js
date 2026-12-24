@@ -1771,6 +1771,13 @@ document.addEventListener('keydown', (ev) => {
   render();
 });
 
-window.addEventListener('resize', () => { endDrag(); if (!tideRaf) render(); });
+window.addEventListener('resize', () => {
+  endDrag();
+  if (tideRaf) return;
+  // Sur téléphone, la barre d'adresse qui se replie déclenche aussi un resize : la fenêtre ouverte garde son défilement.
+  const defile = app.querySelector('.modal')?.scrollTop;
+  render();
+  if (defile) app.querySelector('.modal').scrollTop = defile;
+});
 
 render();
